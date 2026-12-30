@@ -1,0 +1,1 @@
+{"description":"بنك أعضاء الأجهزة — منصة تربط الأجهزة المنزلية التالفة كمتبرعين بمن يحتاج قطعة غيار متوافقة مفحوصة ومضمونة","engines":{"node":">=18"},"license":"MIT","main":"server.js","name":"appliance-organ-bank","scripts":{"check":"node --check server.js && node --check app.js","start":"node server.js"},"version":"1.0.0"}

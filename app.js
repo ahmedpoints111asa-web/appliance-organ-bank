@@ -1,0 +1,626 @@
+/* بنك أعضاء الأجهزة — MVP تفاعلي، بيانات Demo محلية */
+'use strict';
+
+/* ============ البيانات التجريبية ============ */
+const CATEGORIES = ['غسالات','ثلاجات','تكييفات','بوتاجازات','سخانات','شاشات','مكنسة وأجهزة صغيرة'];
+const BRANDS = ['LG','سامسونج','توشيبا','يونيون إير','فريش','زانوسي','بيكو','شارب','كريازي','أريستون'];
+const CITIES = ['مدينة نصر','مصر الجديدة','المعادي','حلوان','شبرا','الجيزة','المهندسين','الإسكندرية','المنصورة','طنطا'];
+const PARTS_BY_CAT = {
+  'غسالات':['موتور','لوحة تحكم','باب','حوض','طلمبة طرد','مساعدين','جوان باب','هيتر'],
+  'ثلاجات':['كومبريسور','لوحة تحكم','باب','أرفف','مروحة تبريد','ثرموستات','جوان باب'],
+  'تكييفات':['كومبريسور','لوحة تحكم','مروحة وحدة خارجية','كويل','ريموت','موتور سوينج'],
+  'بوتاجازات':['شعلات','فرن','باب فرن','مفاتيح','إشعال ذاتي','زجاج'],
+  'سخانات':['هيتر','ثرموستات','خزان داخلي','لوحة تحكم'],
+  'شاشات':['بانل','بوردة رئيسية','باور','ريموت','سماعات'],
+  'مكنسة وأجهزة صغيرة':['موتور','خرطوم','فرشة','بطارية','شاحن']
+};
+const ALL_PARTS = [...new Set(Object.values(PARTS_BY_CAT).flat())];
+
+const TECHS = [
+  {id:'t1',name:'الحاج محمود الشاذلي',trade:'غسالات وثلاجات',city:'مدينة نصر',rating:4.9,reviews:412,jobs:1180,years:17,response:'٤٥ دقيقة',color:'linear-gradient(135deg,#0a9d6c,#38bdf8)'},
+  {id:'t2',name:'كريم عبد الناصر',trade:'تكييفات وتبريد',city:'المعادي',rating:4.8,reviews:356,jobs:940,years:11,response:'ساعة',color:'linear-gradient(135deg,#7c3aed,#38bdf8)'},
+  {id:'t3',name:'أستاذ سامح رزق',trade:'بوتاجازات وسخانات',city:'شبرا',rating:4.9,reviews:289,jobs:760,years:14,response:'٣٥ دقيقة',color:'linear-gradient(135deg,#d97706,#fb7185)'},
+  {id:'t4',name:'مهندسة ندى فاروق',trade:'لوحات إلكترونية وشاشات',city:'مصر الجديدة',rating:5.0,reviews:198,jobs:520,years:8,response:'ساعتين',color:'linear-gradient(135deg,#0284c7,#2ee6a8)'}
+];
+const techById = id => TECHS.find(t=>t.id===id);
+
+/* parts: [الاسم, الحالة, سعر القطعة, سعر الجديد] */
+let DONORS = [
+  {id:'d1',cat:'غسالات',brand:'LG',model:'F4J3 ‏7 كجم',city:'مدينة نصر',dist:2.4,fault:'لوحة التحكم احترقت بعد قفلة كهرباء',owner:'أستاذ حسام',verified:true,tech:'t1',inspected:'قبل يومين',age:'٦ سنوات',parts:[['موتور','ممتازة',1450,3900],['حوض','ممتازة',900,2600],['باب','جيدة جدًا',650,1800],['طلمبة طرد','جيدة',320,950],['لوحة تحكم','تالفة',0,4200]]},
+  {id:'d2',cat:'غسالات',brand:'سامسونج',model:'WW80 ‏8 كجم',city:'المعادي',dist:5.1,fault:'كسر في الحوض الداخلي',owner:'مدام سحر',verified:true,tech:'t1',inspected:'قبل ٣ أيام',age:'٥ سنوات',parts:[['لوحة تحكم','ممتازة',1600,4400],['موتور','جيدة جدًا',1300,3600],['باب','ممتازة',700,1950],['مساعدين','جيدة',280,800]]},
+  {id:'d3',cat:'ثلاجات',brand:'توشيبا',model:'GR-EF ‏14 قدم',city:'شبرا',dist:3.8,fault:'تسريب فريون والكومبريسور ضعف',owner:'أبو يوسف',verified:true,tech:'t1',inspected:'أمس',age:'٩ سنوات',parts:[['باب','جيدة جدًا',850,2400],['أرفف','ممتازة',300,900],['مروحة تبريد','جيدة',240,700],['ثرموستات','جيدة جدًا',210,620],['كومبريسور','تالفة',0,6800]]},
+  {id:'d4',cat:'ثلاجات',brand:'شارب',model:'SJ-PC ‏16 قدم',city:'مصر الجديدة',dist:4.2,fault:'البوردة وقفت والتبريد ممتاز قبلها',owner:'دكتور وليد',verified:false,tech:'t4',inspected:'بانتظار الفحص',age:'٧ سنوات',parts:[['كومبريسور','جيدة جدًا',2400,7200],['باب','ممتازة',950,2700],['جوان باب','جيدة',260,780]]},
+  {id:'d5',cat:'تكييفات',brand:'يونيون إير',model:'Arty ‏1.5 حصان',city:'حلوان',dist:9.6,fault:'كويل الوحدة الداخلية سرب',owner:'أستاذ عمرو',verified:true,tech:'t2',inspected:'قبل ٤ أيام',age:'٨ سنوات',parts:[['كومبريسور','جيدة جدًا',2800,7900],['مروحة وحدة خارجية','ممتازة',750,2100],['لوحة تحكم','جيدة',620,1750],['ريموت','ممتازة',180,520]]},
+  {id:'d6',cat:'تكييفات',brand:'LG',model:'Dual Cool ‏2.25 حصان',city:'المهندسين',dist:6.3,fault:'الوحدة الخارجية اتخبطت في النقل',owner:'شركة نقل أثاث',verified:true,tech:'t2',inspected:'قبل يومين',age:'٣ سنوات',parts:[['لوحة تحكم','ممتازة',1100,3200],['موتور سوينج','ممتازة',340,980],['ريموت','ممتازة',220,640],['كويل','جيدة',900,2600]]},
+  {id:'d7',cat:'بوتاجازات',brand:'فريش',model:'Hammer ‏5 شعلة',city:'الجيزة',dist:7.9,fault:'الفرن وقف والشعلات شغالة',owner:'مدام منى',verified:true,tech:'t3',inspected:'قبل ٥ أيام',age:'٦ سنوات',parts:[['شعلات','جيدة جدًا',480,1400],['باب فرن','ممتازة',560,1600],['إشعال ذاتي','جيدة',300,880],['زجاج','ممتازة',420,1250]]},
+  {id:'d8',cat:'بوتاجازات',brand:'زانوسي',model:'Cool Max ‏4 شعلة',city:'مدينة نصر',dist:1.8,fault:'تجديد مطبخ والجهاز شغال جزئيًا',owner:'أستاذة رنا',verified:false,tech:'t3',inspected:'بانتظار الفحص',age:'٤ سنوات',parts:[['فرن','جيدة جدًا',720,2100],['مفاتيح','ممتازة',190,560],['باب فرن','جيدة',480,1400]]},
+  {id:'d9',cat:'سخانات',brand:'أريستون',model:'Pro ‏50 لتر',city:'الإسكندرية',dist:12.4,fault:'الخزان الداخلي صدّى وسرّب',owner:'أبو كريم',verified:true,tech:'t3',inspected:'قبل أسبوع',age:'٧ سنوات',parts:[['هيتر','ممتازة',380,1100],['ثرموستات','جيدة جدًا',240,700],['لوحة تحكم','جيدة',410,1200]]},
+  {id:'d10',cat:'شاشات',brand:'سامسونج',model:'Crystal ‏43 بوصة',city:'المنصورة',dist:8.7,fault:'البانل اتكسر في النقل',owner:'محل صيانة النور',verified:true,tech:'t4',inspected:'أمس',age:'سنتان',parts:[['بوردة رئيسية','ممتازة',1250,3600],['باور','ممتازة',540,1550],['سماعات','جيدة جدًا',260,760],['ريموت','ممتازة',210,600]]},
+  {id:'d11',cat:'غسالات',brand:'زانوسي',model:'Perla ‏6 كجم',city:'طنطا',dist:11.2,fault:'الموتور اتحرق وباقي الجهاز سليم',owner:'مدام هبة',verified:true,tech:'t1',inspected:'قبل ٣ أيام',age:'٨ سنوات',parts:[['لوحة تحكم','جيدة جدًا',980,2900],['باب','جيدة',520,1500],['حوض','جيدة جدًا',760,2200],['جوان باب','جيدة',230,690]]},
+  {id:'d12',cat:'ثلاجات',brand:'كريازي',model:'KH ‏12 قدم',city:'حلوان',dist:6.8,fault:'نقل لشقة أصغر والجهاز زيادة',owner:'أستاذ طارق',verified:true,tech:'t1',inspected:'قبل يومين',age:'٥ سنوات',parts:[['كومبريسور','ممتازة',2650,7400],['أرفف','ممتازة',280,850],['مروحة تبريد','جيدة جدًا',270,790]]}
+];
+
+let REQUESTS = [
+  {id:'r1',cat:'غسالات',brand:'LG',model:'F2J5 ‏7 كجم',part:'موتور',city:'مدينة نصر',budget:1600,owner:'أم سارة',urgent:true,waiting:'من يومين'},
+  {id:'r2',cat:'ثلاجات',brand:'توشيبا',model:'GR-EF ‏14 قدم',part:'كومبريسور',city:'شبرا',budget:2600,owner:'أبو مريم',urgent:true,waiting:'من ٣ أيام'},
+  {id:'r3',cat:'تكييفات',brand:'يونيون إير',model:'Arty ‏1.5 حصان',part:'لوحة تحكم',city:'حلوان',budget:800,owner:'أستاذ بهاء',urgent:false,waiting:'من أسبوع'},
+  {id:'r4',cat:'غسالات',brand:'سامسونج',model:'WW70 ‏7 كجم',part:'باب',city:'المعادي',budget:750,owner:'مدام إيمان',urgent:false,waiting:'من ٤ أيام'},
+  {id:'r5',cat:'شاشات',brand:'LG',model:'UQ75 ‏50 بوصة',part:'باور',city:'المهندسين',budget:650,owner:'كابتن شريف',urgent:true,waiting:'من أمس'},
+  {id:'r6',cat:'بوتاجازات',brand:'فريش',model:'Hammer ‏5 شعلة',part:'باب فرن',city:'الجيزة',budget:600,owner:'أم عمر',urgent:false,waiting:'من ٥ أيام'}
+];
+
+const FAQS = [
+  ['إزاي أعرف إن القطعة هتركب على جهازي فعلًا؟','محرك التوافق بيقارن نوع الجهاز والماركة وعائلة الموديل والقطعة المطلوبة، ويديك نسبة توافق مع أسبابها. وقبل الحجز النهائي الفني بيأكد رقم القطعة وصورها مع موديل جهازك، ولو ما ركبتش لأي سبب الحجز بيتلغي وفلوسك ترجع.'],
+  ['إيه الضمان على قطعة مستعملة؟','كل قطعة مفحوصة عليها ضمان ٣٠ يوم على القطعة والتركيب معًا. لو وقفت في المدة دي، الفني يصلح أو يستبدل بقطعة متوافقة أو يرجعلك تمن القطعة والتركيب.'],
+  ['مين بيحدد سعر القطعة؟','السعر بيتحسب من حالة القطعة وعمرها وسعرها جديدة، وبيظهر جنبه سعر الجديد ونسبة التوفير بصراحة. صاحب الجهاز المتبرع بياخد نصيبه، والفني أجر الفك والتركيب، والمنصة عمولة صغيرة معلنة قبل الحجز.'],
+  ['عندي جهاز تالف، أستفيد إيه؟','بدل ما يتباع خردة بالكيلو، أجزاؤه السليمة بتتباع قطعًا بقيمتها الحقيقية. إنت بتسجله بس، والفني بيفحص ويفك، وبيوصلك نصيبك من كل قطعة تتباع، وباقي الجهاز بيروح تدوير آمن.'],
+  ['البيانات اللي شايفها دي حقيقية؟','لا، دي نسخة MVP تجريبية وكل الأجهزة والأسعار والفنيين بيانات Demo للعرض. الحجز والتواصل محاكاة محلية على جهازك، ومفيش أي بيانات بتتبعت لأي جهة.']
+];
+
+const NOTIFS = [
+  {title:'متبرع جديد متوافق',body:'غسالة LG في مدينة نصر فيها موتور مفحوص يناسب طلبك.',time:'من ٢٠ دقيقة'},
+  {title:'انخفض سعر قطعة محفوظة',body:'باب غسالة سامسونج بقى بـ ٦٥٠ جنيه بدل ٧٥٠.',time:'من ساعتين'},
+  {title:'فني قريب منك متاح',body:'الحاج محمود الشاذلي متاح للفحص النهارده بعد ٦ مساءً.',time:'أمس'}
+];
+
+/* ============ أدوات ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const fmt = n => n.toLocaleString('ar-EG');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k,d){ try{ const v = localStorage.getItem('aob:'+k); return v?JSON.parse(v):d; }catch{ return d; } },
+  set(k,v){ try{ localStorage.setItem('aob:'+k, JSON.stringify(v)); }catch{} }
+};
+
+/* استرجاع ما أضافه المستخدم محليًا */
+DONORS = [...store.get('donors',[]), ...DONORS];
+REQUESTS = [...store.get('requests',[]), ...REQUESTS];
+let favorites = new Set(store.get('favorites',[]));
+let reservations = store.get('reservations',[]);
+
+const state = { cat:'الكل', city:'all', condition:'all', verified:'all', sort:'match', query:'', favOnly:false, match:null };
+
+/* ============ رسوم الأجهزة SVG ============ */
+const HUES = {'غسالات':'rgba(56,189,248,.16)','ثلاجات':'rgba(46,230,168,.15)','تكييفات':'rgba(167,139,250,.16)','بوتاجازات':'rgba(251,191,36,.15)','سخانات':'rgba(251,113,133,.14)','شاشات':'rgba(56,189,248,.16)','مكنسة وأجهزة صغيرة':'rgba(46,230,168,.15)'};
+function applianceSVG(cat){
+  const s = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+  const a = 'fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"';
+  const body = {
+    'غسالات':`<rect x="28" y="14" width="64" height="92" rx="9" ${s}/><path d="M28 34h64" ${s}/><circle cx="78" cy="24" r="4.5" ${a}/><circle cx="60" cy="70" r="21" ${s}/><path d="M45 78c5-6 10-9 15-9s10 3 15 9" ${a}/>`,
+    'ثلاجات':`<rect x="34" y="10" width="52" height="100" rx="8" ${s}/><path d="M34 44h52" ${s}/><path d="M76 24v10M76 54v14" ${a}/>`,
+    'تكييفات':`<rect x="14" y="30" width="92" height="34" rx="9" ${s}/><path d="M24 52h72" ${s}/><path d="M36 76c0 8-6 10-6 18M60 76c0 8-6 10-6 18M84 76c0 8-6 10-6 18" ${a}/>`,
+    'بوتاجازات':`<rect x="24" y="22" width="72" height="86" rx="8" ${s}/><circle cx="42" cy="38" r="7" ${s}/><circle cx="78" cy="38" r="7" ${s}/><rect x="34" y="56" width="52" height="38" rx="5" ${s}/><path d="M34 66h52" ${a}/>`,
+    'سخانات':`<rect x="36" y="12" width="48" height="88" rx="20" ${s}/><path d="M60 34c7 9 11 14 11 20a11 11 0 1 1-22 0c0-6 4-11 11-20Z" ${a}/>`,
+    'شاشات':`<rect x="12" y="24" width="96" height="58" rx="7" ${s}/><path d="M30 68l22-30 16 18 12-12 12 24" ${a}/><path d="M60 82v12M42 106h36" ${s}/>`,
+    'مكنسة وأجهزة صغيرة':`<path d="M38 96c-8-26 2-44 20-52l26-12" ${s}/><circle cx="42" cy="100" r="9" ${s}/><path d="M84 32l14-8 6 10-14 8z" ${a}/>`
+  }[cat] || `<rect x="28" y="18" width="64" height="84" rx="10" ${s}/><circle cx="60" cy="60" r="18" ${a}/>`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true" style="color:var(--muted)">${body}</svg>`;
+}
+const ico = {
+  pin:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  check:'<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 20.5 4.7 13a4.6 4.6 0 1 1 6.5-6.4l.8.8.8-.8A4.6 4.6 0 1 1 19.3 13L12 20.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  wrench:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.7l-3 3 1.4 2.8 3.4-.6a4 4 0 0 1-5.2 4.6L8 21.2a2 2 0 0 1-2.8-2.8l8.6-8.7a4 4 0 0 1 .7-3.2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>'
+};
+
+/* ============ التوافق ============ */
+function modelFamily(model){
+  return String(model||'').replace(/[0-9٠-٩]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function capacityOf(model){
+  const m = String(model||'').match(/([0-9]+(?:\.[0-9]+)?)\s*(كجم|قدم|حصان|لتر|بوصة)/);
+  return m ? m[1]+' '+m[2] : '';
+}
+function scoreDonor(d, q){
+  if(!q) return null;
+  let score = 0; const reasons = [];
+  if(d.cat === q.cat){ score += 34; reasons.push('نفس نوع الجهاز: '+d.cat); }
+  if(d.brand === q.brand){ score += 26; reasons.push('نفس الماركة: '+d.brand); }
+  const famA = modelFamily(d.model), famB = modelFamily(q.model);
+  if(famB && famA && (famA.includes(famB.split(' ')[0]) || famB.includes(famA.split(' ')[0])) && famB.split(' ')[0].length > 1){
+    score += 18; reasons.push('عائلة موديل قريبة: '+d.model);
+  }
+  const capA = capacityOf(d.model), capB = capacityOf(q.model);
+  if(capA && capB && capA === capB){ score += 8; reasons.push('نفس السعة: '+capA); }
+  const part = d.parts.find(p => p[0] === q.part && p[1] !== 'تالفة');
+  if(part){ score += 14; reasons.push('القطعة المطلوبة موجودة وحالتها '+part[1]); }
+  else if(d.cat === q.cat){ reasons.push('القطعة المطلوبة غير متاحة في هذا المتبرع'); }
+  if(d.verified) reasons.push('مفحوص وموثق من فني معتمد');
+  return {score: Math.min(score,100), reasons, part};
+}
+
+/* ============ عرض البطاقات ============ */
+const SINGULAR = {'غسالات':'غسالة','ثلاجات':'ثلاجة','تكييفات':'تكييف','بوتاجازات':'بوتاجاز','سخانات':'سخان','شاشات':'شاشة','مكنسة وأجهزة صغيرة':'مكنسة'};
+function donorCard(d){
+  const good = d.parts.filter(p=>p[1]!=='تالفة');
+  const best = good.slice().sort((a,b)=>(b[3]-b[2])-(a[3]-a[2]))[0] || d.parts[0];
+  const saving = best[3] ? Math.round((1-best[2]/best[3])*100) : 0;
+  const m = state.match ? scoreDonor(d, state.match) : null;
+  const saved = favorites.has(d.id);
+  return `<article class="card" data-id="${d.id}">
+    <div class="card-media" style="--hue-soft:${HUES[d.cat]||HUES['غسالات']}">
+      ${applianceSVG(d.cat)}
+      <div class="card-badges">
+        ${m ? `<span class="badge badge-match">توافق ${fmt(m.score)}٪</span>` : ''}
+        ${d.verified
+          ? `<span class="badge badge-verified">${ico.shield} مفحوص وموثق</span>`
+          : `<span class="badge badge-pending">بانتظار الفحص</span>`}
+      </div>
+      <button class="save-btn ${saved?'is-saved':''}" data-save="${d.id}" aria-label="${saved?'إلغاء حفظ':'حفظ'} ${esc(d.brand)} ${esc(d.model)}" aria-pressed="${saved}">${ico.heart}</button>
+    </div>
+    <div class="card-body">
+      <h3 class="card-title">${esc(SINGULAR[d.cat]||d.cat)} ${esc(d.brand)} ${esc(d.model)}</h3>
+      <p class="card-meta">${ico.pin} ${esc(d.city)} <span class="dot"></span> على بعد ${fmt(d.dist)} كم <span class="dot"></span> عمر الجهاز ${esc(d.age)}</p>
+      <p class="card-meta">العطل: ${esc(d.fault)}</p>
+      <div class="part-chips">${good.slice(0,4).map(p=>`<span class="part-chip"><b>${esc(p[0])}</b> · ${esc(p[1])}</span>`).join('')}${good.length>4?`<span class="part-chip">+${fmt(good.length-4)} قطع</span>`:''}</div>
+      ${m && m.reasons.length ? `<div class="match-reasons"><ul>${m.reasons.slice(0,3).map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>` : ''}
+      <div class="card-price">
+        <span class="now">${fmt(best[2])} ج</span>
+        <span class="was">${fmt(best[3])} ج جديد</span>
+        <span class="save-pct">وفّر ${fmt(saving)}٪</span>
+      </div>
+      <p class="card-meta">${ico.shield} ضمان ٣٠ يوم · فحص ${esc(d.inspected)}</p>
+      <div class="card-actions">
+        <button class="btn btn-primary" data-detail="${d.id}">جواز القطعة والحجز</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function filteredDonors(){
+  let list = DONORS.filter(d=>{
+    if(state.favOnly && !favorites.has(d.id)) return false;
+    if(state.cat!=='الكل' && d.cat!==state.cat) return false;
+    if(state.city!=='all' && d.city!==state.city) return false;
+    if(state.verified==='verified' && !d.verified) return false;
+    if(state.condition!=='all' && !d.parts.some(p=>p[1]===state.condition)) return false;
+    if(state.query){
+      const hay = [d.cat,d.brand,d.model,d.city,d.fault,...d.parts.map(p=>p[0])].join(' ').toLowerCase();
+      if(!state.query.toLowerCase().split(/\s+/).every(w=>hay.includes(w))) return false;
+    }
+    return true;
+  });
+  const bestPrice = d => Math.min(...d.parts.filter(p=>p[1]!=='تالفة').map(p=>p[2]));
+  const bestSaving = d => Math.max(...d.parts.filter(p=>p[1]!=='تالفة'&&p[3]).map(p=>1-p[2]/p[3]));
+  if(state.sort==='near') list.sort((a,b)=>a.dist-b.dist);
+  else if(state.sort==='cheap') list.sort((a,b)=>bestPrice(a)-bestPrice(b));
+  else if(state.sort==='saving') list.sort((a,b)=>bestSaving(b)-bestSaving(a));
+  else if(state.match) list.sort((a,b)=>scoreDonor(b,state.match).score-scoreDonor(a,state.match).score);
+  else list.sort((a,b)=>((b.id.startsWith('u')?1:0)-(a.id.startsWith('u')?1:0))||(b.verified-a.verified)||a.dist-b.dist);
+  return list;
+}
+
+function renderDonors(){
+  const list = filteredDonors();
+  $('#donorGrid').innerHTML = list.map(donorCard).join('');
+  $('#donorEmpty').hidden = list.length > 0;
+  $('#resultsCount').textContent = list.length ? `ظاهر ${fmt(list.length)} جهاز متبرع` : '';
+  $$('#donorGrid [data-save]').forEach(b=>b.addEventListener('click',()=>toggleFav(b.dataset.save)));
+  $$('#donorGrid [data-detail]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.detail)));
+}
+
+function toggleFav(id){
+  if(favorites.has(id)){ favorites.delete(id); toast('اتشال من المحفوظة'); }
+  else { favorites.add(id); toast('اتحفظ في قائمتك'); }
+  store.set('favorites',[...favorites]);
+  renderDonors();
+}
+
+/* ============ الطلبات والفنيون والأثر ============ */
+function renderRequests(){
+  $('#requestGrid').innerHTML = REQUESTS.map(r=>`
+    <article class="card request-card">
+      <div class="card-media">
+        <div class="request-need">
+          <span class="req-ico">${applianceSVG(r.cat).replace('width:118px','')}</span>
+          <div><strong>محتاج: ${esc(r.part)}</strong><small>${esc(r.cat)} ${esc(r.brand)} ${esc(r.model)}</small></div>
+        </div>
+        <div class="card-badges">${r.urgent?'<span class="badge badge-urgent">الجهاز واقف — عاجل</span>':''}</div>
+      </div>
+      <div class="card-body">
+        <p class="card-meta">${ico.pin} ${esc(r.city)} <span class="dot"></span> ${esc(r.owner)} <span class="dot"></span> منتظر ${esc(r.waiting)}</p>
+        <div class="card-price"><span class="now">حتى ${fmt(r.budget)} ج</span><span class="save-pct">ميزانية صاحب الطلب</span></div>
+        <div class="card-actions"><button class="btn btn-primary" data-help="${r.id}">عندي القطعة دي</button></div>
+      </div>
+    </article>`).join('');
+  $$('#requestGrid [data-help]').forEach(b=>b.addEventListener('click',()=>{
+    const r = REQUESTS.find(x=>x.id===b.dataset.help);
+    openModal('#donorModal');
+    $('#donorCategory').value = r.cat; $('#donorBrand').value = r.brand; $('#donorCity').value = r.city;
+    toast('عبّينا بيانات الطلب، كمّل تسجيل جهازك المتبرع');
+  }));
+}
+
+function renderTechs(){
+  $('#techGrid').innerHTML = TECHS.map(t=>`
+    <article class="card tech-card">
+      <div class="tech-head">
+        <span class="tech-avatar" style="background:${t.color}">${esc(t.name.replace('الحاج ','').replace('أستاذ ','').replace('مهندسة ','').charAt(0))}</span>
+        <div>
+          <strong>${esc(t.name)}</strong>
+          <small>${esc(t.trade)} · ${esc(t.city)}</small>
+          <div class="stars" aria-label="تقييم ${fmt(t.rating)} من ٥">${'★'.repeat(Math.round(t.rating))} <span style="color:var(--muted)">${fmt(t.rating)} (${fmt(t.reviews)} تقييم)</span></div>
+        </div>
+      </div>
+      <div class="tech-stats">
+        <div><b>${fmt(t.jobs)}</b><span>عملية ناجحة</span></div>
+        <div><b>${fmt(t.years)} سنة</b><span>خبرة</span></div>
+        <div><b>${esc(t.response)}</b><span>زمن الاستجابة</span></div>
+      </div>
+      <button class="btn btn-ghost" data-tech="${t.id}">${ico.wrench} اطلب فحص أو تركيب</button>
+    </article>`).join('');
+  $$('#techGrid [data-tech]').forEach(b=>b.addEventListener('click',()=>{
+    const t = techById(b.dataset.tech);
+    toast(`اتسجل طلبك عند ${t.name} — هيتواصل معاك خلال ${t.response} (محاكاة)`);
+    pushNotif('طلب فني اتسجل', `${t.name} هيتواصل معاك خلال ${t.response}.`);
+  }));
+}
+
+function renderImpact(){
+  const items = [
+    {icon:'<path d="M5 17h5l2.5-6 4 11 2.5-5h5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',num:'١٬٢٤٨',label:'جهاز رجع يشتغل بقطعة متبرع بها',pct:82},
+    {icon:'<path d="M12 3v18M7 7.5C7 5.6 9.2 4.5 12 4.5s5 1.1 5 3-2 2.7-5 3.4-5 1.6-5 3.6 2.2 3 5 3 5-1.1 5-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',num:'٤٫٦ مليون ج',label:'وفّرها أصحاب الأجهزة بدل الشراء الجديد',pct:74},
+    {icon:'<path d="M5 19c8 1 14-5 14-14-9 0-15 6-14 14Zm0 0c1-5 4-9 9-11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',num:'٣٨ طن',label:'نفايات إلكترونية ما اترمتش في الشارع',pct:63},
+    {icon:'<path d="M4 11 12 4l8 7v9h-6v-6H10v6H4v-9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',num:'٩٦٠ أسرة',label:'جهازها الأساسي رجع من غير قسط جديد',pct:71}
+  ];
+  $('#impactGrid').innerHTML = items.map(i=>`
+    <div class="impact-card">
+      <span class="i-ico"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">${i.icon}</svg></span>
+      <b>${i.num}</b><span>${i.label}</span>
+      <div class="impact-bar"><i style="width:0" data-w="${i.pct}"></i></div>
+    </div>`).join('');
+  requestAnimationFrame(()=>setTimeout(()=>$$('.impact-bar i').forEach(el=>el.style.width=el.dataset.w+'%'),150));
+}
+
+function renderHeroStats(){
+  const parts = DONORS.reduce((n,d)=>n+d.parts.filter(p=>p[1]!=='تالفة').length,0);
+  const stats = [
+    [fmt(DONORS.length),'جهاز متبرع متاح'],
+    [fmt(parts),'قطعة سليمة مفحوصة'],
+    [fmt(REQUESTS.length),'طلب قطعة منتظر'],
+    ['٣٠ يوم','ضمان قطعة وتركيب']
+  ];
+  $('#heroStats').innerHTML = stats.map(([n,l])=>`<div><dt>${l}</dt><dd>${n}</dd></div>`).join('');
+}
+
+function renderFaq(){
+  $('#faqList').innerHTML = FAQS.map(([q,a],i)=>`
+    <div class="faq-item">
+      <button class="faq-q" aria-expanded="false" aria-controls="faq-a-${i}">${q}
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="faq-a" id="faq-a-${i}"><p>${a}</p></div>
+    </div>`).join('');
+  $$('.faq-q').forEach(btn=>btn.addEventListener('click',()=>{
+    const item = btn.parentElement, ans = item.querySelector('.faq-a');
+    const open = item.classList.toggle('open');
+    btn.setAttribute('aria-expanded', open);
+    ans.style.maxHeight = open ? ans.scrollHeight+'px' : '0';
+  }));
+}
+
+/* ============ تفاصيل / جواز سفر القطعة ============ */
+let lastFocus = null;
+function openDetail(id){
+  const d = DONORS.find(x=>x.id===id); if(!d) return;
+  lastFocus = document.activeElement;
+  const t = techById(d.tech) || TECHS[0];
+  const good = d.parts.filter(p=>p[1]!=='تالفة');
+  const m = state.match ? scoreDonor(d, state.match) : null;
+  const condClass = c => c==='تالفة' ? 'cond-bad' : (c==='جيدة' ? 'cond-mid' : 'cond-good');
+  $('#drawerBody').innerHTML = `
+    <div class="drawer-media" style="--hue-soft:${HUES[d.cat]||''}">${applianceSVG(d.cat)}</div>
+    <h2 id="drawerTitle">${esc(SINGULAR[d.cat]||d.cat)} ${esc(d.brand)} ${esc(d.model)}</h2>
+    <p class="drawer-sub">${ico.pin} ${esc(d.city)} · على بعد ${fmt(d.dist)} كم · صاحب الجهاز: ${esc(d.owner)}</p>
+    <div class="part-chips">
+      ${d.verified?`<span class="badge badge-verified">${ico.shield} مفحوص وموثق</span>`:'<span class="badge badge-pending">بانتظار الفحص</span>'}
+      ${m?`<span class="badge badge-match">توافق مع جهازك ${fmt(m.score)}٪</span>`:''}
+      <span class="badge" style="background:var(--sky-soft);color:var(--sky)">ضمان ٣٠ يوم</span>
+    </div>
+    ${m&&m.reasons.length?`<div class="match-reasons" style="margin-top:14px"><strong>ليه القطعة دي مناسبة؟</strong><ul>${m.reasons.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></div>`:''}
+    <div class="passport">
+      <div class="passport-head"><strong>${ico.shield} جواز سفر الجهاز الرقمي</strong><span class="passport-id">AOB-${esc(d.id.toUpperCase())}-2026</span></div>
+      <div class="passport-grid">
+        <div><span>سبب التبرع</span><b>${esc(d.fault)}</b></div>
+        <div><span>عمر الجهاز</span><b>${esc(d.age)}</b></div>
+        <div><span>تاريخ الفحص</span><b>${esc(d.inspected)}</b></div>
+        <div><span>الفني الفاحص</span><b>${esc(t.name)}</b></div>
+        <div><span>تقييم الفني</span><b>${fmt(t.rating)} ★ (${fmt(t.reviews)} تقييم)</b></div>
+        <div><span>الضمان</span><b>٣٠ يوم قطعة وتركيب</b></div>
+      </div>
+    </div>
+    <h3 class="sec">الأجزاء وحالتها بصراحة</h3>
+    <table class="parts-table">
+      <thead><tr><th>القطعة</th><th>الحالة</th><th>سعرها هنا</th><th>جديدة</th><th></th></tr></thead>
+      <tbody>${d.parts.map(p=>`<tr>
+        <td>${esc(p[0])}</td>
+        <td><span class="cond ${condClass(p[1])}">${esc(p[1])}</span></td>
+        <td>${p[1]==='تالفة'?'—':fmt(p[2])+' ج'}</td>
+        <td style="color:var(--faint)">${fmt(p[3])} ج</td>
+        <td>${p[1]==='تالفة'?'':`<button class="btn btn-ghost" style="padding:6px 12px;font-size:.82rem" data-reserve="${esc(p[0])}" data-price="${p[2]}">احجز</button>`}</td>
+      </tr>`).join('')}</tbody>
+    </table>
+    <h3 class="sec">خطوات الحجز والتركيب</h3>
+    <ol class="book-steps">
+      <li><span class="step-num">١</span>احجز القطعة هنا، وتتحجز باسمك ٢٤ ساعة من غير دفع مقدم.</li>
+      <li><span class="step-num">٢</span>${esc(t.name)} يأكد رقم القطعة مع موديل جهازك بصور وفيديو قصير.</li>
+      <li><span class="step-num">٣</span>الفني يفك القطعة من المتبرع ويركّبها عندك ويختبر الجهاز قدامك.</li>
+      <li><span class="step-num">٤</span>تدفع بعد ما الجهاز يشتغل، ويبدأ ضمان ٣٠ يوم من يوم التركيب.</li>
+    </ol>
+    <div class="reserve-box" id="reserveBox">
+      <div class="row"><span>أرخص قطعة سليمة متاحة</span><b>${fmt(Math.min(...good.map(p=>p[2])))} ج</b></div>
+      <div class="row"><span>فك وتركيب واختبار</span><b>٢٥٠ ج</b></div>
+      <div class="row"><span>ضمان ٣٠ يوم</span><b>مشمول</b></div>
+      <div class="row total"><span>الإجمالي التقريبي من</span><b>${fmt(Math.min(...good.map(p=>p[2]))+250)} ج</b></div>
+      <button class="btn btn-primary btn-lg" id="reserveMain">احجز قطعة من الجهاز ده</button>
+      <p class="form-note" style="margin-top:10px">حجز تجريبي محلي — مفيش دفع ولا بيانات بتتبعت.</p>
+    </div>`;
+  $('#overlay').hidden = false;
+  $('#drawer').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#drawerClose').focus();
+  const doReserve = (part, price) => {
+    reservations.push({donor:d.id, part, price, at:new Date().toISOString()});
+    store.set('reservations', reservations);
+    toast(`اتحجزت «${part}» من ${d.brand} ${d.model} لمدة ٢٤ ساعة`);
+    pushNotif('حجز قطعة اتأكد', `${part} من ${d.brand} ${d.model} محجوزة باسمك ٢٤ ساعة.`);
+    closeDrawer();
+  };
+  $$('#drawerBody [data-reserve]').forEach(b=>b.addEventListener('click',()=>doReserve(b.dataset.reserve, +b.dataset.price)));
+  $('#reserveMain').addEventListener('click',()=>{
+    const best = good.slice().sort((a,b)=>a[2]-b[2])[0];
+    doReserve(best[0], best[2]);
+  });
+}
+function closeDrawer(){
+  $('#overlay').hidden = true;
+  $('#drawer').hidden = true;
+  document.body.style.overflow = '';
+  if(lastFocus) lastFocus.focus();
+}
+
+/* ============ إشعارات وتوست ============ */
+function renderNotifs(){
+  $('#notifPanel').innerHTML = `<h3>الإشعارات</h3>` + NOTIFS.map(n=>`
+    <div class="notif-item"><span class="n-ico">${ico.check}</span>
+      <div><p><strong>${esc(n.title)}</strong><br>${esc(n.body)}</p><small>${esc(n.time)}</small></div>
+    </div>`).join('');
+  const dot = $('#notifDot');
+  dot.textContent = fmt(NOTIFS.length);
+  dot.style.display = NOTIFS.length ? 'grid' : 'none';
+}
+function pushNotif(title, body){
+  NOTIFS.unshift({title, body, time:'الآن'});
+  renderNotifs();
+}
+function toast(msg){
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<span class="t-ico">${ico.check}</span><span>${esc(msg)}</span>`;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),320); }, 3600);
+}
+
+/* ============ بحث واقتراحات ============ */
+function suggestionPool(){
+  const pool = [];
+  CATEGORIES.forEach(c=>pool.push({label:c,tag:'نوع جهاز',q:c}));
+  ALL_PARTS.forEach(p=>pool.push({label:p,tag:'قطعة',q:p}));
+  DONORS.forEach(d=>pool.push({label:`${d.brand} ${d.model}`,tag:d.cat,q:`${d.brand} ${d.model}`}));
+  CITIES.forEach(c=>pool.push({label:c,tag:'مدينة',q:c}));
+  return pool;
+}
+function setupSearch(){
+  const input = $('#searchInput'), box = $('#suggestions');
+  let timer;
+  const hide = ()=>{ box.hidden = true; input.setAttribute('aria-expanded','false'); };
+  input.addEventListener('input', ()=>{
+    clearTimeout(timer);
+    timer = setTimeout(()=>{
+      state.query = input.value.trim();
+      renderDonors();
+      const q = state.query.toLowerCase();
+      if(q.length < 2){ hide(); return; }
+      const hits = suggestionPool().filter(s=>s.label.toLowerCase().includes(q)).slice(0,7);
+      if(!hits.length){ hide(); return; }
+      box.innerHTML = hits.map(h=>`<button type="button" role="option" data-q="${esc(h.q)}">${ico.pin.replace('14','15')}<span>${esc(h.label)}</span><span class="sug-tag">${esc(h.tag)}</span></button>`).join('');
+      box.hidden = false;
+      input.setAttribute('aria-expanded','true');
+      $$('#suggestions button').forEach(b=>b.addEventListener('click',()=>{
+        input.value = b.dataset.q;
+        state.query = b.dataset.q;
+        hide(); renderDonors();
+        document.getElementById('donors').scrollIntoView({behavior:'smooth'});
+      }));
+    }, 160);
+  });
+  input.addEventListener('keydown', e=>{ if(e.key==='Escape') hide(); });
+  document.addEventListener('click', e=>{ if(!e.target.closest('.search-wrap')) hide(); });
+  document.addEventListener('keydown', e=>{
+    if(e.key==='/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+      e.preventDefault(); input.focus();
+    }
+  });
+}
+
+/* ============ نماذج ومودالات ============ */
+function openModal(sel){
+  lastFocus = document.activeElement;
+  $(sel).hidden = false;
+  document.body.style.overflow = 'hidden';
+  const first = $(sel).querySelector('select,input');
+  if(first) first.focus();
+}
+function closeModals(){
+  $$('.modal').forEach(m=>m.hidden = true);
+  document.body.style.overflow = '';
+  if(lastFocus) lastFocus.focus();
+}
+function fillSelect(el, items, allLabel){
+  el.innerHTML = (allLabel?`<option value="all">${allLabel}</option>`:'') + items.map(i=>`<option value="${esc(i)}">${esc(i)}</option>`).join('');
+}
+function syncPartOptions(catSel, partSel){
+  const update = ()=>fillSelect(partSel, PARTS_BY_CAT[catSel.value] || ALL_PARTS);
+  catSel.addEventListener('change', update); update();
+}
+
+function setupForms(){
+  fillSelect($('#matchCategory'), CATEGORIES);
+  fillSelect($('#matchBrand'), BRANDS);
+  syncPartOptions($('#matchCategory'), $('#matchPart'));
+  fillSelect($('#donorCategory'), CATEGORIES);
+  fillSelect($('#donorBrand'), BRANDS);
+  fillSelect($('#donorCity'), CITIES);
+  fillSelect($('#reqCategory'), CATEGORIES);
+  fillSelect($('#reqBrand'), BRANDS);
+  fillSelect($('#reqCity'), CITIES);
+  syncPartOptions($('#reqCategory'), $('#reqPart'));
+  fillSelect($('#filterCity'), CITIES, 'كل المدن');
+
+  $('#matchForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    state.match = {
+      cat: $('#matchCategory').value,
+      brand: $('#matchBrand').value,
+      model: $('#matchModel').value.trim(),
+      part: $('#matchPart').value
+    };
+    state.sort = 'match'; $('#sortBy').value = 'match';
+    const scored = DONORS.map(d=>({d, m:scoreDonor(d,state.match)})).sort((a,b)=>b.m.score-a.m.score);
+    const top = scored[0];
+    const box = $('#matchResult');
+    box.hidden = false;
+    box.innerHTML = top && top.m.score >= 50
+      ? `أعلى توافق: <strong>${esc(top.d.cat)} ${esc(top.d.brand)} ${esc(top.d.model)}</strong> في ${esc(top.d.city)} بنسبة <strong>${fmt(top.m.score)}٪</strong> — ${esc(top.m.reasons[0]||'')}. رتّبنا كل المتبرعين تحت حسب التوافق.`
+      : `لسه مفيش متبرع قوي التوافق مع <strong>${esc(state.match.brand)} ${esc(state.match.model||state.match.cat)}</strong> وقطعة «${esc(state.match.part)}». سيب طلب قطعة وهنبّهك أول ما يظهر متبرع مناسب.`;
+    renderDonors();
+    document.getElementById('donors').scrollIntoView({behavior:'smooth'});
+  });
+
+  $('#donorForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const price = +f.get('price') || 800;
+    const parts = String(f.get('parts')).split(/[،,]/).map(s=>s.trim()).filter(Boolean)
+      .map((name,i)=>[name, i===0?'جيدة جدًا':'جيدة', Math.round(price/(i+1)), Math.round(price/(i+1)*2.8)]);
+    const donor = {
+      id:'u'+Date.now(), cat:f.get('category'), brand:f.get('brand'), model:f.get('model'),
+      city:f.get('city'), dist:1.2, fault:f.get('fault'), owner:f.get('owner'),
+      verified:false, tech:'t1', inspected:'بانتظار الفحص', age:'غير محدد', parts
+    };
+    DONORS.unshift(donor);
+    const mine = store.get('donors',[]); mine.unshift(donor); store.set('donors', mine);
+    state.cat = 'الكل'; state.query=''; state.match = null; state.favOnly = false;
+    $('#searchInput').value=''; $('#matchResult').hidden = true;
+    renderPills(); renderDonors(); renderHeroStats();
+    closeModals(); e.target.reset();
+    toast('جهازك المتبرع اتنشر وهيتفحص قبل أول حجز');
+    pushNotif('جهاز متبرع اتنشر', `${donor.brand} ${donor.model} ظهر في القائمة وبانتظار الفحص.`);
+    document.getElementById('donors').scrollIntoView({behavior:'smooth'});
+  });
+
+  $('#requestForm').addEventListener('submit', e=>{
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const req = {
+      id:'u'+Date.now(), cat:f.get('category'), brand:f.get('brand'), model:f.get('model'),
+      part:f.get('part'), city:f.get('city'), budget:+f.get('budget')||1000,
+      owner:f.get('owner'), urgent:false, waiting:'من دلوقتي'
+    };
+    REQUESTS.unshift(req);
+    const mine = store.get('requests',[]); mine.unshift(req); store.set('requests', mine);
+    renderRequests(); renderHeroStats();
+    closeModals(); e.target.reset();
+    toast('طلب القطعة اتنشر، وهنبّهك عند ظهور متبرع متوافق');
+    pushNotif('طلب قطعة اتنشر', `طلب «${req.part}» لـ${req.brand} ${req.model} بقى ظاهر للمتبرعين.`);
+    document.getElementById('requests').scrollIntoView({behavior:'smooth'});
+  });
+
+  $$('.modal').forEach(m=>{
+    m.addEventListener('click', e=>{ if(e.target===m || e.target.closest('[data-close]')) closeModals(); });
+  });
+  document.addEventListener('keydown', e=>{
+    if(e.key==='Escape'){ closeModals(); closeDrawer(); $('#notifPanel').hidden = true; }
+  });
+}
+
+/* ============ فلاتر وتصنيفات ============ */
+function renderPills(){
+  const cats = ['الكل', ...CATEGORIES];
+  $('#categoryPills').innerHTML = cats.map(c=>{
+    const n = c==='الكل' ? DONORS.length : DONORS.filter(d=>d.cat===c).length;
+    return `<button class="pill ${state.cat===c?'is-active':''}" role="tab" aria-selected="${state.cat===c}" data-cat="${esc(c)}">${esc(c)}<span class="pill-count">${fmt(n)}</span></button>`;
+  }).join('');
+  $$('#categoryPills .pill').forEach(p=>p.addEventListener('click',()=>{
+    state.cat = p.dataset.cat;
+    renderPills(); renderDonors();
+  }));
+}
+function setupFilters(){
+  $('#filterCity').addEventListener('change', e=>{ state.city = e.target.value; renderDonors(); });
+  $('#filterCondition').addEventListener('change', e=>{ state.condition = e.target.value; renderDonors(); });
+  $('#filterVerified').addEventListener('change', e=>{ state.verified = e.target.value; renderDonors(); });
+  $('#sortBy').addEventListener('change', e=>{ state.sort = e.target.value; renderDonors(); });
+  $('#favToggle').addEventListener('click', e=>{
+    state.favOnly = !state.favOnly;
+    e.currentTarget.setAttribute('aria-pressed', state.favOnly);
+    e.currentTarget.classList.toggle('btn-primary', state.favOnly);
+    renderDonors();
+  });
+}
+
+/* ============ ثيم وإشعارات وتنقل ============ */
+function setupChrome(){
+  const savedTheme = store.get('theme','dark');
+  document.documentElement.dataset.theme = savedTheme;
+  $('#themeToggle').addEventListener('click', ()=>{
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    store.set('theme', next);
+    toast(next==='light' ? 'الوضع الفاتح اشتغل' : 'الوضع الداكن اشتغل');
+  });
+  const panel = $('#notifPanel'), btn = $('#notifBtn');
+  btn.addEventListener('click', e=>{
+    e.stopPropagation();
+    panel.hidden = !panel.hidden;
+    btn.setAttribute('aria-expanded', !panel.hidden);
+    if(!panel.hidden){ $('#notifDot').style.display='none'; }
+  });
+  document.addEventListener('click', e=>{ if(!e.target.closest('.notif-wrap')) panel.hidden = true; });
+
+  const openDonor = ()=>openModal('#donorModal');
+  $('#openAddDonor').addEventListener('click', openDonor);
+  $('#heroAddDonor').addEventListener('click', openDonor);
+  $('#bnAdd').addEventListener('click', openDonor);
+  $('#openRequest').addEventListener('click', ()=>openModal('#requestModal'));
+  $('#emptyRequestBtn').addEventListener('click', ()=>openModal('#requestModal'));
+  $('#drawerClose').addEventListener('click', closeDrawer);
+  $('#overlay').addEventListener('click', closeDrawer);
+
+  const sections = ['top','match','requests','techs'];
+  const links = $$('.bottom-nav .bn-item[href]');
+  window.addEventListener('scroll', ()=>{
+    let current = 'top';
+    sections.forEach(id=>{
+      const el = document.getElementById(id);
+      if(el && el.getBoundingClientRect().top < innerHeight*0.45) current = id;
+    });
+    links.forEach(a=>a.classList.toggle('is-active', a.getAttribute('href')==='#'+current));
+  }, {passive:true});
+}
+
+/* ============ تشغيل ============ */
+setupForms();
+setupFilters();
+setupSearch();
+setupChrome();
+renderPills();
+renderDonors();
+renderRequests();
+renderTechs();
+renderImpact();
+renderHeroStats();
+renderFaq();
+renderNotifs();

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بنك أعضاء الأجهزة — جهازك التالف ينقذ جهاز غيرك</title>
+<meta name="description" content="منصة تربط الأجهزة المنزلية التالفة كمتبرعين بمن يحتاج قطعة غيار متوافقة، مع فحص فني وضمان وجواز سفر رقمي لكل قطعة.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f14'/%3E%3Cpath d='M5 17h6l2.5-6 4 11 2.5-5H27' fill='none' stroke='%232ee6a8' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#donors">تخطَّ إلى الأجهزة المتبرعة</a>
+
+<!-- ===== Top bar ===== -->
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="بنك أعضاء الأجهزة — الرئيسية">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" width="30" height="30"><rect width="32" height="32" rx="9" fill="url(#bg1)"/><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#123a2e"/><stop offset="1" stop-color="#0b2a3a"/></linearGradient></defs><path d="M4 17h6l2.5-6.5 4.5 12 2.5-5.5H28" fill="none" stroke="#2ee6a8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>بنك أعضاء الأجهزة</strong>
+        <small>قطعة من جهاز تالف… حياة لجهاز تاني</small>
+      </span>
+    </a>
+
+    <div class="search-wrap" role="search">
+      <svg class="search-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="searchInput" type="search" placeholder="دوّر على قطعة، ماركة، أو موديل… مثال: موتور غسالة LG" autocomplete="off" aria-label="ابحث عن قطعة أو جهاز" aria-expanded="false" aria-controls="suggestions">
+      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      <div class="suggestions" id="suggestions" role="listbox" hidden></div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="تبديل الوضع الداكن والفاتح" title="الوضع الداكن / الفاتح">
+        <svg class="ico-sun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="ico-moon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="notif-wrap">
+        <button class="icon-btn" id="notifBtn" aria-label="الإشعارات" aria-expanded="false" aria-controls="notifPanel">
+          <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M6 16v-5a6 6 0 1 1 12 0v5l1.6 3.2H4.4L6 16Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 21a2.2 2.2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="notif-dot" id="notifDot">3</span>
+        </button>
+        <div class="notif-panel" id="notifPanel" hidden role="region" aria-label="قائمة الإشعارات"></div>
+      </div>
+      <button class="btn btn-primary btn-add" id="openAddDonor">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span>أضف جهاز متبرع</span>
+      </button>
+      <span class="avatar" aria-hidden="true">أ</span>
+    </div>
+  </div>
+  <nav class="subnav" aria-label="أقسام المنصة">
+    <a href="#match">محرك التوافق</a>
+    <a href="#donors">أجهزة متبرعة</a>
+    <a href="#requests">طلبات قطع</a>
+    <a href="#techs">فنيون موثقون</a>
+    <a href="#impact">الأثر</a>
+    <a href="#how">إزاي بيشتغل؟</a>
+    <a href="#faq">الضمان والأسئلة</a>
+    <span class="demo-chip">نسخة تجريبية — بيانات Demo</span>
+  </nav>
+</header>
+
+<main id="top">
+  <!-- ===== Hero ===== -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> منصة إنقاذ الأجهزة المنزلية</p>
+      <h1>جهازك مات؟<br><span class="grad">أعضاؤه لسه تنقذ جهاز تاني.</span></h1>
+      <p class="hero-sub">الغسالة اللي وقفت، والثلاجة اللي اتركنت، والتكييف اللي اتفك — جواهم موتور ولوحة وباب وحوض سليمين. إحنا بنربط القطعة السليمة بصاحب الجهاز اللي محتاجها، بفحص فني وضمان وجواز سفر رقمي لكل قطعة، بدل ما تروح خردة أو تشتري جديد بضعف التمن.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary btn-lg" href="#match">اعرف القطعة المتوافقة مع جهازي</a>
+        <button class="btn btn-ghost btn-lg" id="heroAddDonor">عندي جهاز تالف للتبرع</button>
+      </div>
+      <dl class="hero-stats" id="heroStats"></dl>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <div class="hero-card">
+        <svg viewBox="0 0 320 360" class="hero-svg" role="img" aria-label="رسم غسالة بأجزاء سليمة قابلة للتبرع">
+          <defs>
+            <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6a8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
+            <linearGradient id="hbody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#243242"/><stop offset="1" stop-color="#131c27"/></linearGradient>
+          </defs>
+          <rect x="70" y="26" width="180" height="308" rx="18" fill="url(#hbody)" stroke="rgba(160,200,220,.45)" stroke-width="1.6"/>
+          <rect x="88" y="44" width="92" height="26" rx="7" fill="rgba(255,255,255,.09)" stroke="rgba(160,200,220,.35)"/>
+          <circle cx="222" cy="57" r="13" fill="none" stroke="url(#hg)" stroke-width="3"/>
+          <circle cx="160" cy="196" r="74" fill="rgba(56,189,248,.07)" stroke="rgba(255,255,255,.2)" stroke-width="2"/>
+          <circle cx="160" cy="196" r="56" fill="none" stroke="url(#hg)" stroke-width="3" stroke-dasharray="10 7" class="spin-slow"/>
+          <path d="M118 222c14-16 28-24 42-24s28 8 42 24" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+          <circle class="part-dot" cx="222" cy="57" r="6"/>
+          <circle class="part-dot d2" cx="160" cy="196" r="6"/>
+          <circle class="part-dot d3" cx="102" cy="300" r="6"/>
+          <path d="M228 57h44M216 196h56M108 300h-44" stroke="rgba(46,230,168,.55)" stroke-width="1.6" stroke-dasharray="4 4"/>
+        </svg>
+        <span class="hero-chip chip-a">لوحة تحكم سليمة</span>
+        <span class="hero-chip chip-b">حوض وباب بحالة ممتازة</span>
+        <span class="hero-chip chip-c">موتور مفحوص ومضمون</span>
+        <div class="hero-card-foot">
+          <span class="live-badge"><span class="pulse-dot"></span> متبرع جديد الآن</span>
+          <span>غسالة LG ‏7 كجم — مدينة نصر</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Compatibility engine ===== -->
+  <section class="section" id="match">
+    <div class="section-head">
+      <div>
+        <h2>محرك التوافق</h2>
+        <p>قولنا جهازك إيه والقطعة اللي وقفت، وإحنا نحسب نسبة توافق كل متبرع معاك ونشرح سبب المطابقة.</p>
+      </div>
+      <span class="section-tag">قلب المنصة</span>
+    </div>
+    <form class="match-card" id="matchForm">
+      <label class="field">
+        <span>نوع الجهاز</span>
+        <select id="matchCategory" required></select>
+      </label>
+      <label class="field">
+        <span>الماركة</span>
+        <select id="matchBrand" required></select>
+      </label>
+      <label class="field">
+        <span>الموديل أو السعة</span>
+        <input id="matchModel" type="text" placeholder="مثال: F4J3 ‏7 كجم" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>القطعة المطلوبة</span>
+        <select id="matchPart" required></select>
+      </label>
+      <button class="btn btn-primary btn-match" type="submit">
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        احسب التوافق
+      </button>
+    </form>
+    <div class="match-result" id="matchResult" hidden></div>
+  </section>
+
+  <!-- ===== Donors ===== -->
+  <section class="section" id="donors">
+    <div class="section-head">
+      <div>
+        <h2>أجهزة متبرعة قريبة منك</h2>
+        <p>كل جهاز مفحوص، وأجزاؤه السليمة والتالفة مكتوبة بصراحة قبل ما تحجز.</p>
+      </div>
+      <button class="btn btn-ghost" id="favToggle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 20.5 4.7 13a4.6 4.6 0 1 1 6.5-6.4l.8.8.8-.8A4.6 4.6 0 1 1 19.3 13L12 20.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        المحفوظة بس
+      </button>
+    </div>
+
+    <div class="pills" id="categoryPills" role="tablist" aria-label="تصنيفات الأجهزة"></div>
+
+    <div class="filters" aria-label="فلاتر البحث">
+      <label class="field field-sm"><span>المدينة</span><select id="filterCity"></select></label>
+      <label class="field field-sm"><span>حالة القطع</span>
+        <select id="filterCondition">
+          <option value="all">كل الحالات</option>
+          <option value="ممتازة">ممتازة</option>
+          <option value="جيدة جدًا">جيدة جدًا</option>
+          <option value="جيدة">جيدة</option>
+        </select>
+      </label>
+      <label class="field field-sm"><span>التحقق</span>
+        <select id="filterVerified">
+          <option value="all">الكل</option>
+          <option value="verified">مفحوص وموثق بس</option>
+        </select>
+      </label>
+      <label class="field field-sm"><span>الترتيب</span>
+        <select id="sortBy">
+          <option value="match">الأعلى توافقًا</option>
+          <option value="near">الأقرب</option>
+          <option value="cheap">الأرخص</option>
+          <option value="saving">الأكبر توفيرًا</option>
+        </select>
+      </label>
+      <p class="results-count" id="resultsCount" role="status"></p>
+    </div>
+
+    <div class="grid" id="donorGrid"></div>
+    <div class="empty" id="donorEmpty" hidden>
+      <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m20 20-3.8-3.8M8.5 11h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <h3>مفيش متبرع مطابق دلوقتي</h3>
+      <p>جرّب توسّع المدينة أو الحالة، أو سيب طلب قطعة وهنبّهك أول ما يظهر متبرع متوافق.</p>
+      <button class="btn btn-primary" id="emptyRequestBtn">سيب طلب قطعة</button>
+    </div>
+  </section>
+
+  <!-- ===== Requests ===== -->
+  <section class="section" id="requests">
+    <div class="section-head">
+      <div>
+        <h2>طلبات قطع مطلوبة</h2>
+        <p>ناس أجهزتهم واقفة على قطعة واحدة. عندك الجهاز التالف اللي فيه القطعة دي؟ أنقذهم.</p>
+      </div>
+      <button class="btn btn-primary" id="openRequest">اطلب قطعة لجهازي</button>
+    </div>
+    <div class="grid grid-requests" id="requestGrid"></div>
+  </section>
+
+  <!-- ===== Technicians ===== -->
+  <section class="section" id="techs">
+    <div class="section-head">
+      <div>
+        <h2>فنيون موثقون</h2>
+        <p>الفحص والفك والتركيب على إيد فنيين معروفين بتقييمات حقيقية وضمان مكتوب.</p>
+      </div>
+      <span class="section-tag">ضمان ٣٠ يوم على القطعة والتركيب</span>
+    </div>
+    <div class="grid grid-techs" id="techGrid"></div>
+  </section>
+
+  <!-- ===== Impact ===== -->
+  <section class="section" id="impact">
+    <div class="section-head">
+      <div>
+        <h2>لوحة الأثر</h2>
+        <p>كل قطعة بتتنقل من جهاز تالف لجهاز شغال هي فلوس اتوفرت ونفايات ما اترمتش.</p>
+      </div>
+      <span class="section-tag">أرقام تجريبية للعرض</span>
+    </div>
+    <div class="impact-grid" id="impactGrid"></div>
+  </section>
+
+  <!-- ===== How it works ===== -->
+  <section class="section" id="how">
+    <div class="section-head">
+      <div>
+        <h2>إزاي بيشتغل؟</h2>
+        <p>أربع خطوات من الجهاز المركون لجهاز شغال تاني.</p>
+      </div>
+    </div>
+    <ol class="steps">
+      <li>
+        <span class="step-num">١</span>
+        <h3>سجّل الجهاز المتبرع</h3>
+        <p>صوّر الجهاز وملصق الموديل، واكتب العطل. المنصة تقترح الأجزاء اللي غالبًا سليمة.</p>
+      </li>
+      <li>
+        <span class="step-num">٢</span>
+        <h3>فحص وجواز سفر رقمي</h3>
+        <p>فني موثق يفحص كل قطعة، ويسجل حالتها وصورها وتاريخ الفحص في جواز سفر رقمي.</p>
+      </li>
+      <li>
+        <span class="step-num">٣</span>
+        <h3>مطابقة وحجز</h3>
+        <p>محرك التوافق يربط القطعة بصاحب الجهاز المحتاجها، ويحجزها بضمان ٣٠ يوم.</p>
+      </li>
+      <li>
+        <span class="step-num">٤</span>
+        <h3>فك وتركيب وتدوير الباقي</h3>
+        <p>الفني يفك ويركّب ويختبر قدامك، وباقي الجهاز يروح تدوير آمن بدل الرمي العشوائي.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ===== FAQ ===== -->
+  <section class="section" id="faq">
+    <div class="section-head">
+      <div>
+        <h2>الثقة والضمان</h2>
+        <p>أسئلة بتتسأل قبل أول عملية، وإجابتها بصراحة.</p>
+      </div>
+    </div>
+    <div class="faq-list" id="faqList"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div>
+      <strong>بنك أعضاء الأجهزة</strong>
+      <p>منصة عربية لإنقاذ الأجهزة المنزلية بقطع متوافقة مفحوصة ومضمونة، بدل الشراء الجديد أو الرمي.</p>
+      <p class="footer-demo">دي نسخة MVP تجريبية: كل الأجهزة والأسعار والفنيين بيانات Demo للعرض، والحجز والتواصل محاكاة محلية لا ترسل شيئًا لأي جهة.</p>
+    </div>
+    <nav aria-label="روابط سريعة">
+      <a href="#match">محرك التوافق</a>
+      <a href="#donors">أجهزة متبرعة</a>
+      <a href="#requests">طلبات قطع</a>
+      <a href="#techs">فنيون موثقون</a>
+      <a href="#faq">الضمان والأسئلة</a>
+    </nav>
+  </div>
+  <p class="footer-base">بنك أعضاء الأجهزة — قطعة سليمة ما تترميش.</p>
+</footer>
+
+<!-- Mobile bottom nav -->
+<nav class="bottom-nav" aria-label="تنقل سريع">
+  <a href="#top" class="bn-item is-active"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-6v-6H10v6H4v-9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>الرئيسية</span></a>
+  <a href="#match" class="bn-item"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>التوافق</span></a>
+  <button class="bn-item bn-add" id="bnAdd" aria-label="أضف جهاز متبرع"><span class="bn-plus"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></span><span>تبرّع</span></button>
+  <a href="#requests" class="bn-item"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>الطلبات</span></a>
+  <a href="#techs" class="bn-item"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 1 5.6-3.7l-3 3 1.4 2.8 3.4-.6a4 4 0 0 1-5.2 4.6L8 21.2a2 2 0 0 1-2.8-2.8l8.6-8.7a4 4 0 0 1 .7-3.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>الفنيون</span></a>
+</nav>
+
+<!-- Detail drawer -->
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <button class="icon-btn drawer-close" id="drawerClose" aria-label="إغلاق التفاصيل">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+  </button>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- Add donor modal -->
+<div class="modal" id="donorModal" hidden role="dialog" aria-modal="true" aria-labelledby="donorModalTitle">
+  <div class="modal-card">
+    <button class="icon-btn modal-close" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <h2 id="donorModalTitle">أضف جهاز متبرع</h2>
+    <p class="modal-sub">جهازك التالف ممكن ينقذ جهاز حد تاني. سجّله وهيظهر فورًا في القائمة.</p>
+    <form id="donorForm" class="form-grid">
+      <label class="field"><span>نوع الجهاز</span><select name="category" id="donorCategory" required></select></label>
+      <label class="field"><span>الماركة</span><select name="brand" id="donorBrand" required></select></label>
+      <label class="field"><span>الموديل / السعة</span><input name="model" type="text" placeholder="مثال: F4J3 ‏7 كجم" required></label>
+      <label class="field"><span>المدينة / الحي</span><select name="city" id="donorCity" required></select></label>
+      <label class="field field-wide"><span>إيه العطل؟</span><input name="fault" type="text" placeholder="مثال: اللوحة احترقت والموتور والحوض سليمين" required></label>
+      <label class="field field-wide"><span>أجزاء تعتقد إنها سليمة (افصل بفاصلة)</span><input name="parts" type="text" placeholder="موتور، باب، حوض" required></label>
+      <label class="field"><span>سعر تقريبي للقطع (جنيه)</span><input name="price" type="number" min="50" step="10" placeholder="1200" required></label>
+      <label class="field"><span>اسمك</span><input name="owner" type="text" placeholder="اسم صاحب الجهاز" required></label>
+      <button class="btn btn-primary btn-lg field-wide" type="submit">انشر الجهاز المتبرع</button>
+      <p class="form-note field-wide">النشر تجريبي ويحفظ على جهازك بس، ومفيش بيانات بتتبعت لأي جهة.</p>
+    </form>
+  </div>
+</div>
+
+<!-- Request part modal -->
+<div class="modal" id="requestModal" hidden role="dialog" aria-modal="true" aria-labelledby="requestModalTitle">
+  <div class="modal-card">
+    <button class="icon-btn modal-close" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+    <h2 id="requestModalTitle">اطلب قطعة لجهازك</h2>
+    <p class="modal-sub">سيب طلبك، وأول ما يظهر متبرع متوافق هنبّهك هنا.</p>
+    <form id="requestForm" class="form-grid">
+      <label class="field"><span>نوع الجهاز</span><select name="category" id="reqCategory" required></select></label>
+      <label class="field"><span>الماركة</span><select name="brand" id="reqBrand" required></select></label>
+      <label class="field"><span>الموديل / السعة</span><input name="model" type="text" placeholder="مثال: WA13 ‏13 كجم" required></label>
+      <label class="field"><span>القطعة المطلوبة</span><select name="part" id="reqPart" required></select></label>
+      <label class="field"><span>المدينة / الحي</span><select name="city" id="reqCity" required></select></label>
+      <label class="field"><span>ميزانيتك القصوى (جنيه)</span><input name="budget" type="number" min="50" step="10" placeholder="1500" required></label>
+      <label class="field field-wide"><span>اسمك</span><input name="owner" type="text" placeholder="اسم صاحب الطلب" required></label>
+      <button class="btn btn-primary btn-lg field-wide" type="submit">انشر طلب القطعة</button>
+      <p class="form-note field-wide">الطلب تجريبي ويحفظ على جهازك بس.</p>
+    </form>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
