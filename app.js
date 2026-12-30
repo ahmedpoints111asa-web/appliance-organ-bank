@@ -624,3 +624,244 @@ renderImpact();
 renderHeroStats();
 renderFaq();
 renderNotifs();
+
+/* ============ تجربة غامرة: حركة، مختبر إنقاذ، عدّادات ============ */
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const finePointer = matchMedia('(pointer: fine)').matches;
+
+function setupScrollProgress(){
+  const bar = $('#scrollProgress');
+  const heroVisual = $('#heroVisual');
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + '%';
+    if(!reducedMotion && heroVisual && scrollY < innerHeight){
+      heroVisual.style.transform = `translateY(${scrollY * .08}px)`;
+    }
+  };
+  addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+}
+
+function setupReveals(){
+  const targets = $$('.section-head,.match-card,.lab-shell,.story-strip article,.steps li,.impact-card,.faq-item');
+  targets.forEach((el,i)=>{ el.classList.add('reveal'); el.style.transitionDelay = (i % 4) * 70 + 'ms'; });
+  if(reducedMotion || !('IntersectionObserver' in window)){
+    targets.forEach(el=>el.classList.add('is-visible'));
+    return;
+  }
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('is-visible'); io.unobserve(e.target); } });
+  },{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  targets.forEach(el=>io.observe(el));
+}
+
+function arabicNumber(value, decimals=0){
+  return value.toLocaleString('ar-EG',{minimumFractionDigits:decimals,maximumFractionDigits:decimals});
+}
+function animateCounter(el){
+  const original = el.textContent.trim();
+  const normalized = original.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٬/g,'').replace(/٫/g,'.');
+  const match = normalized.match(/([0-9]+(?:\.[0-9]+)?)/);
+  if(!match || reducedMotion) return;
+  const target = parseFloat(match[1]);
+  const decimals = (match[1].split('.')[1] || '').length;
+  const prefix = original.slice(0, original.search(/[0-9٠-٩]/));
+  const suffix = original.slice(original.search(/[0-9٠-٩]/) + match[1].length + (original.includes('٬') ? 1 : 0));
+  const start = performance.now(), duration = 1300;
+  const tick = now => {
+    const t = Math.min(1,(now-start)/duration);
+    const eased = 1 - Math.pow(1-t,3);
+    el.textContent = prefix + arabicNumber(target*eased,decimals) + suffix;
+    if(t < 1) requestAnimationFrame(tick); else el.textContent = original;
+  };
+  requestAnimationFrame(tick);
+}
+function setupCounters(){
+  const els = $$('#heroStats dd,.impact-card b');
+  if(reducedMotion || !('IntersectionObserver' in window)) return;
+  const io = new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){ animateCounter(e.target); io.unobserve(e.target); } });
+  },{threshold:.45});
+  els.forEach(el=>io.observe(el));
+}
+
+function setupPointerDepth(){
+  if(!finePointer || reducedMotion) return;
+  $$('.magnetic').forEach(btn=>{
+    btn.addEventListener('pointermove',e=>{
+      const r = btn.getBoundingClientRect();
+      const x = e.clientX - r.left - r.width/2;
+      const y = e.clientY - r.top - r.height/2;
+      btn.style.transform = `translate(${x*.14}px,${y*.22}px)`;
+    });
+    btn.addEventListener('pointerleave',()=>btn.style.transform='');
+  });
+  const heroCard = $('#heroCard');
+  const hero = $('#hero');
+  if(heroCard && hero){
+    hero.addEventListener('pointermove',e=>{
+      const r = heroCard.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      heroCard.style.setProperty('--mx',(x*100)+'%');
+      heroCard.style.setProperty('--my',(y*100)+'%');
+      heroCard.style.transform = `rotateY(${(x-.5)*-7}deg) rotateX(${(y-.5)*7}deg) translateY(-4px)`;
+    });
+    hero.addEventListener('pointerleave',()=>heroCard.style.transform='');
+  }
+  document.addEventListener('pointermove',e=>{
+    const card = e.target.closest('.card,.impact-card');
+    if(!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');
+    card.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
+  },{passive:true});
+}
+
+function setupHeroCanvas(){
+  const canvas = $('#heroCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w=0,h=0,dpr=1,raf=0,visible=true;
+  const mouse = {x:.72,y:.42};
+  const organs = Array.from({length:34},(_,i)=>({
+    angle:(i/34)*Math.PI*2,
+    radius:.18 + (i%7)*.055,
+    speed:.00035 + (i%5)*.00012,
+    size:1.4 + (i%4),
+    hue:i%3
+  }));
+  function resize(){
+    const r = canvas.getBoundingClientRect();
+    dpr = Math.min(devicePixelRatio || 1, 1.6);
+    w = r.width; h = r.height;
+    canvas.width = Math.max(1,w*dpr); canvas.height = Math.max(1,h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(reducedMotion) draw(0);
+  }
+  function draw(time){
+    ctx.clearRect(0,0,w,h);
+    const cx = w*.72, cy = h*.46;
+    const colors = ['46,230,168','56,189,248','167,139,250'];
+    organs.forEach((o,i)=>{
+      const a = o.angle + time*o.speed;
+      const rx = Math.min(w,h)*o.radius*1.55;
+      const ry = Math.min(w,h)*o.radius*.92;
+      const x = cx + Math.cos(a)*rx;
+      const y = cy + Math.sin(a)*ry;
+      const mx = mouse.x*w, my = mouse.y*h;
+      const dist = Math.hypot(x-mx,y-my);
+      if(dist < 190){
+        ctx.strokeStyle = `rgba(${colors[o.hue]},${.22*(1-dist/190)})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(mx,my); ctx.stroke();
+      }
+      ctx.fillStyle = `rgba(${colors[o.hue]},.78)`;
+      ctx.shadowColor = `rgba(${colors[o.hue]},.8)`;
+      ctx.shadowBlur = 12;
+      ctx.beginPath(); ctx.arc(x,y,o.size,0,Math.PI*2); ctx.fill();
+      ctx.shadowBlur = 0;
+      if(i % 6 === 0){
+        ctx.strokeStyle = `rgba(${colors[o.hue]},.16)`;
+        ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.stroke();
+      }
+    });
+    if(!reducedMotion && visible) raf = requestAnimationFrame(draw);
+  }
+  canvas.parentElement.addEventListener('pointermove',e=>{
+    const r = canvas.getBoundingClientRect();
+    mouse.x = (e.clientX-r.left)/r.width;
+    mouse.y = (e.clientY-r.top)/r.height;
+  },{passive:true});
+  new IntersectionObserver(entries=>{ visible = entries[0].isIntersecting; if(visible && !reducedMotion){ cancelAnimationFrame(raf); raf=requestAnimationFrame(draw); } }).observe(canvas);
+  addEventListener('resize',resize,{passive:true});
+  resize();
+  if(!reducedMotion) raf = requestAnimationFrame(draw);
+}
+
+function labBestDonor(cat, part){
+  return DONORS
+    .map(d=>({d,p:d.parts.find(p=>p[0]===part && p[1]!=='تالفة')}))
+    .filter(x=>x.d.cat===cat && x.p)
+    .sort((a,b)=>(b.d.verified-a.d.verified) || ((b.p[3]-b.p[2])-(a.p[3]-a.p[2])) || (a.d.dist-b.d.dist))[0] || null;
+}
+function setupRescueLab(){
+  const catSel = $('#labCategory'), partSel = $('#labPart'), range = $('#labRange');
+  const stage = $('#labStage'), runBtn = $('#labRun');
+  if(!catSel || !partSel || !range || !stage) return;
+  fillSelect(catSel,CATEGORIES);
+  catSel.value = 'غسالات';
+  const syncParts = () => {
+    fillSelect(partSel,PARTS_BY_CAT[catSel.value]);
+    partSel.value = PARTS_BY_CAT[catSel.value][0];
+  };
+  const setRangeVisual = () => {
+    const v = +range.value;
+    stage.classList.toggle('is-alive',v>=72);
+    $('#labTravellingPart').style.insetInlineStart = v + '%';
+    $('#labStatus').textContent = v>=92 ? 'رجع للحياة' : v>=72 ? 'التركيب نجح تقريبًا' : v>=38 ? 'القطعة في الطريق' : 'جاهز للفحص';
+    $('#labRecipientMeta').textContent = v>=72 ? 'النبض رجع والجهاز جاهز للاختبار' : 'حرّك المنزلق وشغّل الإنقاذ';
+  };
+  const update = () => {
+    const found = labBestDonor(catSel.value,partSel.value);
+    $('#labDonorVisual').innerHTML = applianceSVG(catSel.value);
+    $('#labRecipientVisual').innerHTML = applianceSVG(catSel.value);
+    $('#labTravellingPart').textContent = partSel.value;
+    if(!found){
+      $('#labDonorName').textContent = 'لا يوجد متبرع Demo مطابق';
+      $('#labDonorMeta').textContent = 'جرّب قطعة أو جهازًا آخر';
+      $('#labScore').textContent = '—';
+      $('#labSaving').textContent = '—';
+      return;
+    }
+    const {d,p} = found;
+    const conditionScore = p[1]==='ممتازة' ? 96 : p[1]==='جيدة جدًا' ? 91 : 85;
+    const score = Math.min(99,conditionScore + (d.verified?3:-4) - Math.min(5,Math.round(d.dist/3)));
+    $('#labDonorName').textContent = `${SINGULAR[d.cat]} ${d.brand} ${d.model}`;
+    $('#labDonorMeta').textContent = `${d.city} • ${d.verified?'مفحوص وموثق':'بانتظار الفحص'} • ${p[1]}`;
+    $('#labRecipientName').textContent = `${SINGULAR[catSel.value]} واقفة على ${partSel.value}`;
+    $('#labScore').textContent = fmt(score)+'٪';
+    $('#labSaving').textContent = fmt(p[3]-p[2])+' جنيه';
+    setRangeVisual();
+  };
+  catSel.addEventListener('change',()=>{ syncParts(); range.value=18; stage.classList.remove('is-running'); update(); });
+  partSel.addEventListener('change',()=>{ range.value=18; stage.classList.remove('is-running'); update(); });
+  range.addEventListener('input',()=>{ stage.classList.remove('is-running'); setRangeVisual(); });
+  runBtn.addEventListener('click',()=>{
+    update();
+    stage.classList.remove('is-running');
+    void stage.offsetWidth;
+    if(reducedMotion){
+      range.value=100; setRangeVisual();
+      toast('عملية الإنقاذ التجريبية اكتملت: القطعة وصلت والجهاز رجع للحياة');
+      return;
+    }
+    stage.classList.add('is-running');
+    const from = +range.value, start = performance.now(), duration = 1800;
+    runBtn.disabled = true;
+    runBtn.textContent = 'القطعة بتتنقل دلوقتي…';
+    const tick = now => {
+      const t = Math.min(1,(now-start)/duration);
+      const eased = 1-Math.pow(1-t,3);
+      range.value = Math.round(from + (100-from)*eased);
+      setRangeVisual();
+      if(t<1) requestAnimationFrame(tick);
+      else{
+        runBtn.disabled = false;
+        runBtn.textContent = 'شغّل عملية الإنقاذ';
+        toast('عملية الإنقاذ التجريبية اكتملت: القطعة وصلت والجهاز رجع للحياة');
+      }
+    };
+    requestAnimationFrame(tick);
+  });
+  syncParts();
+  update();
+}
+
+setupScrollProgress();
+setupReveals();
+setupCounters();
+setupPointerDepth();
+setupHeroCanvas();
+setupRescueLab();

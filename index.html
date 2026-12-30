@@ -10,6 +10,7 @@
 </head>
 <body>
 <a class="skip-link" href="#donors">تخطَّ إلى الأجهزة المتبرعة</a>
+<div class="scroll-progress" aria-hidden="true"><i id="scrollProgress"></i></div>
 
 <!-- ===== Top bar ===== -->
 <header class="topbar" id="topbar">
@@ -52,6 +53,7 @@
   </div>
   <nav class="subnav" aria-label="أقسام المنصة">
     <a href="#match">محرك التوافق</a>
+    <a href="#lab">مختبر الإنقاذ</a>
     <a href="#donors">أجهزة متبرعة</a>
     <a href="#requests">طلبات قطع</a>
     <a href="#techs">فنيون موثقون</a>
@@ -64,19 +66,24 @@
 
 <main id="top">
   <!-- ===== Hero ===== -->
-  <section class="hero">
+  <section class="hero" id="hero">
+    <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+    <div class="hero-glow glow-a" aria-hidden="true"></div><div class="hero-glow glow-b" aria-hidden="true"></div>
     <div class="hero-copy">
       <p class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> منصة إنقاذ الأجهزة المنزلية</p>
-      <h1>جهازك مات؟<br><span class="grad">أعضاؤه لسه تنقذ جهاز تاني.</span></h1>
+      <h1><span class="hero-line">جهازك مات؟</span><span class="hero-line grad">أعضاؤه لسه تنقذ</span><span class="hero-line">جهاز تاني.</span></h1>
       <p class="hero-sub">الغسالة اللي وقفت، والثلاجة اللي اتركنت، والتكييف اللي اتفك — جواهم موتور ولوحة وباب وحوض سليمين. إحنا بنربط القطعة السليمة بصاحب الجهاز اللي محتاجها، بفحص فني وضمان وجواز سفر رقمي لكل قطعة، بدل ما تروح خردة أو تشتري جديد بضعف التمن.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary btn-lg" href="#match">اعرف القطعة المتوافقة مع جهازي</a>
+        <a class="btn btn-primary btn-lg magnetic" href="#match">اعرف القطعة المتوافقة مع جهازي</a>
+        <a class="btn btn-ghost btn-lg magnetic" href="#lab">جرّب مختبر الإنقاذ</a>
         <button class="btn btn-ghost btn-lg" id="heroAddDonor">عندي جهاز تالف للتبرع</button>
       </div>
       <dl class="hero-stats" id="heroStats"></dl>
     </div>
-    <div class="hero-visual" aria-hidden="true">
-      <div class="hero-card">
+    <div class="hero-visual" id="heroVisual">
+      <div class="orbit-ring ring-a" aria-hidden="true"></div><div class="orbit-ring ring-b" aria-hidden="true"></div>
+      <span class="orbit-organ organ-a" aria-hidden="true">موتور</span><span class="orbit-organ organ-b" aria-hidden="true">لوحة تحكم</span><span class="orbit-organ organ-c" aria-hidden="true">كومبريسور</span>
+      <div class="hero-card" id="heroCard">
         <svg viewBox="0 0 320 360" class="hero-svg" role="img" aria-label="رسم غسالة بأجزاء سليمة قابلة للتبرع">
           <defs>
             <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6a8"/><stop offset="1" stop-color="#38bdf8"/></linearGradient>
@@ -103,6 +110,21 @@
       </div>
     </div>
   </section>
+
+  <div class="rescue-ticker" aria-label="عمليات إنقاذ تجريبية حديثة">
+    <div class="ticker-track">
+      <span>عملية إنقاذ Demo: موتور غسالة LG انتقل من مدينة نصر وأنقذ غسالة أم سارة</span><i></i>
+      <span>كومبريسور ثلاجة كريازي مفحوص — توفير ٤٬٧٥٠ جنيه عن الجديد</span><i></i>
+      <span>لوحة تكييف يونيون إير وصلت لطلب في حلوان بضمان ٣٠ يوم</span><i></i>
+      <span>باب غسالة سامسونج رجّع جهازًا للخدمة بدل شراء جديد</span><i></i>
+    </div>
+    <div class="ticker-track" aria-hidden="true">
+      <span>عملية إنقاذ Demo: موتور غسالة LG انتقل من مدينة نصر وأنقذ غسالة أم سارة</span><i></i>
+      <span>كومبريسور ثلاجة كريازي مفحوص — توفير ٤٬٧٥٠ جنيه عن الجديد</span><i></i>
+      <span>لوحة تكييف يونيون إير وصلت لطلب في حلوان بضمان ٣٠ يوم</span><i></i>
+      <span>باب غسالة سامسونج رجّع جهازًا للخدمة بدل شراء جديد</span><i></i>
+    </div>
+  </div>
 
   <!-- ===== Compatibility engine ===== -->
   <section class="section" id="match">
@@ -136,6 +158,60 @@
       </button>
     </form>
     <div class="match-result" id="matchResult" hidden></div>
+  </section>
+
+  <!-- ===== Rescue lab ===== -->
+  <section class="section lab-section" id="lab">
+    <div class="section-head">
+      <div>
+        <p class="section-kicker">تجربة تفاعلية جديدة</p>
+        <h2>مختبر الإنقاذ</h2>
+        <p>اختار جهازًا وقطعة، وحرّك المنزلق من «خردة» إلى «رجع للحياة»، وشوف رحلة القطعة من المتبرع للجهاز المحتاج ونتيجة التوافق والتوفير.</p>
+      </div>
+      <span class="section-tag">محاكاة Demo من بيانات المنصة</span>
+    </div>
+    <div class="lab-shell" id="labShell">
+      <div class="lab-controls">
+        <label class="field"><span>نوع الجهاز</span><select id="labCategory"></select></label>
+        <label class="field"><span>القطعة المنقذة</span><select id="labPart"></select></label>
+        <label class="field lab-range-field"><span>حالة الجهاز المحتاج</span>
+          <input id="labRange" type="range" min="0" max="100" value="18" aria-label="من خردة إلى جهاز عاد للحياة">
+          <span class="range-labels"><b>خردة</b><b>رجع للحياة</b></span>
+        </label>
+        <button class="btn btn-primary btn-lg magnetic" id="labRun" type="button">شغّل عملية الإنقاذ</button>
+        <p class="lab-note">النتيجة تقديرية من بيانات Demo؛ التأكيد النهائي برقم القطعة وعند الفني.</p>
+      </div>
+      <div class="lab-stage" id="labStage" aria-live="polite">
+        <div class="lab-radar" aria-hidden="true"></div>
+        <div class="lab-node donor-node">
+          <span class="node-label">المتبرع</span>
+          <div class="node-visual" id="labDonorVisual"></div>
+          <strong id="labDonorName">—</strong>
+          <small id="labDonorMeta">—</small>
+        </div>
+        <div class="lab-path" aria-hidden="true">
+          <svg viewBox="0 0 320 90" preserveAspectRatio="none"><path d="M4 68 C90 8 230 8 316 68" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="7 8"/></svg>
+          <span class="travelling-part" id="labTravellingPart">قطعة</span>
+          <span class="path-pulse"></span>
+        </div>
+        <div class="lab-node recipient-node">
+          <span class="node-label">الجهاز المحتاج</span>
+          <div class="node-visual recipient-visual" id="labRecipientVisual"></div>
+          <strong id="labRecipientName">جهاز واقف على قطعة</strong>
+          <small id="labRecipientMeta">حرّك المنزلق وشغّل الإنقاذ</small>
+        </div>
+        <div class="lab-metrics">
+          <div><span>التوافق المتوقع</span><b id="labScore">—</b></div>
+          <div><span>التوفير عن الجديد</span><b id="labSaving">—</b></div>
+          <div><span>حالة الرحلة</span><b id="labStatus">جاهز للفحص</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="story-strip" aria-label="قصص إنقاذ قصيرة تجريبية">
+      <article><span>قصة Demo</span><h3>غسالة أم سارة رجعت تلف</h3><p>موتور من جهاز لوحته محترقة ركب بعد فحص وتأكيد رقم القطعة، بدل غسالة جديدة بالقسط.</p></article>
+      <article><span>قصة Demo</span><h3>ثلاجة شبرا ما اترمتش</h3><p>كومبريسور مفحوص من متبرع قريب وفّر آلاف الجنيهات، وباقي الجهاز راح تدوير آمن.</p></article>
+      <article><span>قصة Demo</span><h3>تكييف حلوان اشتغل قبل الحر</h3><p>لوحة تحكم متوافقة وصلت بفني موثق وضمان مكتوب على القطعة والتركيب.</p></article>
+    </div>
   </section>
 
   <!-- ===== Donors ===== -->
