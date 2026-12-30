@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="preloader" id="preloader" aria-hidden="true"><div class="preloader-inner"><span>بنك أعضاء الأجهزة</span><strong id="preloaderCount">٠٪</strong><i><b id="preloaderBar"></b></i></div></div>
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
 <a class="skip-link" href="#donors">تخطَّ إلى الأجهزة المتبرعة</a>
 <div class="scroll-progress" aria-hidden="true"><i id="scrollProgress"></i></div>
 
@@ -28,7 +30,7 @@
     <div class="search-wrap" role="search">
       <svg class="search-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <input id="searchInput" type="search" placeholder="دوّر على قطعة، ماركة، أو موديل… مثال: موتور غسالة LG" autocomplete="off" aria-label="ابحث عن قطعة أو جهاز" aria-expanded="false" aria-controls="suggestions">
-      <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      <kbd class="search-kbd" aria-hidden="true">Ctrl K</kbd>
       <div class="suggestions" id="suggestions" role="listbox" hidden></div>
     </div>
 
@@ -48,6 +50,7 @@
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
         <span>أضف جهاز متبرع</span>
       </button>
+      <button class="btn btn-menu magnetic" id="menuBtn" aria-expanded="false" aria-controls="menuPanel">القائمة <i aria-hidden="true"></i></button>
       <span class="avatar" aria-hidden="true">أ</span>
     </div>
   </div>
@@ -57,12 +60,18 @@
     <a href="#donors">أجهزة متبرعة</a>
     <a href="#requests">طلبات قطع</a>
     <a href="#techs">فنيون موثقون</a>
-    <a href="#impact">الأثر</a>
+    <a href="#tools">أدوات ذكية</a><a href="#impact">الأثر</a>
     <a href="#how">إزاي بيشتغل؟</a>
     <a href="#faq">الضمان والأسئلة</a>
     <span class="demo-chip">نسخة تجريبية — بيانات Demo</span>
   </nav>
 </header>
+<div class="menu-panel" id="menuPanel" hidden role="dialog" aria-label="قائمة أقسام المنصة">
+  <div class="menu-card menu-links">
+    <a href="#match">محرك التوافق</a><a href="#lab">مختبر الإنقاذ</a><a href="#donors">أجهزة متبرعة</a><a href="#requests">طلبات قطع</a><a href="#techs">فنيون موثقون</a><a href="#tools">أدوات ذكية</a><a href="#impact">الأثر</a><a href="#how">إزاي بيشتغل؟</a><a href="#faq">الضمان والأسئلة</a>
+  </div>
+  <div class="menu-card menu-blue"><span>نسخة تجريبية — بيانات Demo</span><strong>قطعة سليمة<br>ما تترميش.</strong><button class="btn btn-light" id="menuAddDonor">أضف جهاز متبرع</button></div>
+</div>
 
 <main id="top">
   <!-- ===== Hero ===== -->
@@ -83,6 +92,8 @@
     <div class="hero-visual" id="heroVisual">
       <div class="orbit-ring ring-a" aria-hidden="true"></div><div class="orbit-ring ring-b" aria-hidden="true"></div>
       <span class="orbit-organ organ-a" aria-hidden="true">موتور</span><span class="orbit-organ organ-b" aria-hidden="true">لوحة تحكم</span><span class="orbit-organ organ-c" aria-hidden="true">كومبريسور</span>
+      <canvas class="core-canvas" id="coreCanvas" aria-label="قلب جهاز تفاعلي: حرّك المؤشر أو المسه لتدوير الموتور والقطع المتشابكة" role="img"></canvas>
+      <span class="core-label core-label-a">موتور</span><span class="core-label core-label-b">مروحة</span><span class="core-label core-label-c">لوحة تحكم</span>
       <div class="hero-card" id="heroCard">
         <svg viewBox="0 0 320 360" class="hero-svg" role="img" aria-label="رسم غسالة بأجزاء سليمة قابلة للتبرع">
           <defs>
@@ -125,6 +136,22 @@
       <span>باب غسالة سامسونج رجّع جهازًا للخدمة بدل شراء جديد</span><i></i>
     </div>
   </div>
+
+  <section class="intro" id="intro" aria-labelledby="introTitle">
+    <svg class="blue-arc" viewBox="0 0 1200 520" preserveAspectRatio="none" aria-hidden="true"><path id="blueArcPath" d="M-40 430 C260 80 560 610 850 250 S1180 80 1260 180" fill="none" stroke="#2457ff" stroke-width="34" stroke-linecap="round"/></svg>
+    <p class="intro-kicker">من جهاز مركون… لجهاز شغال</p>
+    <h2 id="introTitle">القطعة السليمة<br>ليها حياة تانية.</h2>
+    <div class="intro-side">
+      <p>كل جهاز تالف جواه أعضاء لسه عايشة: موتور، كومبريسور، لوحة، باب، حوض. بنفحصها، نوثّقها في جواز سفر رقمي، ونوصلها للجهاز اللي واقف عليها — بضمان مكتوب وسعر أقل بكتير من الجديد.</p>
+      <a class="btn btn-dark magnetic" href="#donors">شوف الأجهزة المتبرعة</a>
+    </div>
+    <button class="showreel tilt" id="showreel" type="button" aria-label="تشغيل عرض بصري لرحلة قطعة من متبرع لجهاز محتاج">
+      <span class="showreel-orbit" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="showreel-play" aria-hidden="true">▶</span>
+      <strong>رحلة قطعة واحدة</strong>
+      <small>من متبرع مفحوص… لجهاز رجع للحياة — اضغط للتشغيل</small>
+    </button>
+  </section>
 
   <!-- ===== Compatibility engine ===== -->
   <section class="section" id="match">
@@ -289,6 +316,56 @@
     <div class="grid grid-techs" id="techGrid"></div>
   </section>
 
+  <!-- ===== Smart tools ===== -->
+  <section class="section" id="tools">
+    <div class="section-head"><div><p class="section-kicker">مميزات عملية جديدة</p><h2>أدوات الإنقاذ الذكية</h2><p>أقرب قطعة، مقارنة، تنبيه توفر، تقدير تكلفة، حالة حجز، ومشاركة — كلها شغالة محليًا على بيانات Demo.</p></div><span class="section-tag">Demo — لا بيانات حقيقية</span></div>
+    <div class="tools-grid">
+      <article class="tool-card" id="nearestTool">
+        <h3>أقرب قطعة ليك</h3><p>اختار مدينتك أو اسمح بالموقع، وهنرتب المتبرعين بالأقرب ونفتح الاتجاهات.</p>
+        <label class="field"><span>مدينتك</span><select id="nearCity"></select></label>
+        <div class="tool-actions"><button class="btn btn-primary" id="nearByCity" type="button">رتّب بالأقرب</button><button class="btn btn-ghost" id="nearByGeo" type="button">استخدم موقعي بإذني</button></div>
+        <div class="tool-result" id="nearResult" aria-live="polite"></div>
+      </article>
+      <article class="tool-card">
+        <h3>تنبيه عند توفر قطعة</h3><p>سيب القطعة والماركة، ولو ظهرت في بيانات Demo أو أضفت متبرع مطابق هنبّهك هنا فورًا.</p>
+        <form id="alertForm" class="tool-form">
+          <label class="field"><span>القطعة</span><select id="alertPart" required></select></label>
+          <label class="field"><span>الماركة</span><select id="alertBrand" required></select></label>
+          <button class="btn btn-primary" type="submit">فعّل التنبيه</button>
+        </form>
+        <div class="tool-result" id="alertResult" aria-live="polite"></div>
+      </article>
+      <article class="tool-card">
+        <h3>أصلّح ولا أشتري جديد؟</h3><p>تقدير فوري: سعر القطعة + فك وتركيب وضمان، مقابل سعر الجديد.</p>
+        <form id="costForm" class="tool-form">
+          <label class="field"><span>سعر القطعة هنا (جنيه)</span><input id="costPart" type="number" min="0" value="1450" required></label>
+          <label class="field"><span>سعرها جديدة (جنيه)</span><input id="costNew" type="number" min="1" value="3900" required></label>
+          <label class="field"><span>فك وتركيب (جنيه)</span><input id="costLabor" type="number" min="0" value="250" required></label>
+          <button class="btn btn-primary" type="submit">احسب التوفير</button>
+        </form>
+        <div class="tool-result" id="costResult" aria-live="polite"></div>
+      </article>
+      <article class="tool-card">
+        <h3>بحث برقم القطعة أو صورة</h3><p>اكتب رقم جواز مثل AOB-D1-2026 أو موديل، أو ارفع صورة ملصق وسنقرأ اسم الملف محليًا ونقترح أقرب تطابق. الصورة لا تغادر جهازك.</p>
+        <form id="partSearchForm" class="tool-form">
+          <label class="field"><span>رقم قطعة / جواز / موديل</span><input id="partNumber" type="text" placeholder="AOB-D1-2026 أو F4J3"></label>
+          <label class="field"><span>صورة ملصق الموديل</span><input id="partImage" type="file" accept="image/*"></label>
+          <button class="btn btn-primary" type="submit">دوّر</button>
+        </form>
+        <div class="tool-result" id="partSearchResult" aria-live="polite"></div>
+      </article>
+      <article class="tool-card tool-wide">
+        <h3>مقارنة القطع</h3><p>اضغط «قارن» على أي جهازين أو ثلاثة من القائمة، وهتظهر المقارنة هنا بالسعر والحالة والمسافة والضمان.</p>
+        <div class="tool-result" id="compareResult" aria-live="polite"><p class="tool-empty">لسه ما اخترتش أجهزة للمقارنة.</p></div>
+        <button class="btn btn-ghost" id="compareClear" type="button">امسح المقارنة</button>
+      </article>
+      <article class="tool-card tool-wide">
+        <h3>حالة طلباتي وحجوزاتي</h3><p>حجوزاتك وطلباتك التجريبية المحفوظة على جهازك، بحالتها وخطواتها الجاية.</p>
+        <div class="tool-result" id="bookingStatus" aria-live="polite"></div>
+      </article>
+    </div>
+  </section>
+
   <!-- ===== Impact ===== -->
   <section class="section" id="impact">
     <div class="section-head">
@@ -345,6 +422,12 @@
   </section>
 </main>
 
+<section class="finale" aria-labelledby="finaleTitle">
+  <canvas class="finale-canvas" id="finaleCanvas" aria-hidden="true"></canvas>
+  <p>جاهز تنقذ جهاز؟</p>
+  <h2 id="finaleTitle">ما ترميش<br>الحياة اللي فيه.</h2>
+  <div class="finale-cta"><a class="btn btn-light btn-lg magnetic" href="#match">احسب توافق قطعتك</a><button class="btn btn-outline-light btn-lg magnetic" id="finaleAddDonor">عندي جهاز للتبرع</button></div>
+</section>
 <footer class="footer">
   <div class="footer-inner">
     <div>

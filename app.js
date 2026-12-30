@@ -164,6 +164,9 @@ function donorCard(d){
       <p class="card-meta">${ico.shield} ضمان ٣٠ يوم · فحص ${esc(d.inspected)}</p>
       <div class="card-actions">
         <button class="btn btn-primary" data-detail="${d.id}">جواز القطعة والحجز</button>
+        <button class="btn btn-ghost" data-compare="${d.id}" aria-pressed="false">قارن</button>
+        <button class="btn btn-ghost" data-share="${d.id}">شارك</button>
+        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.city+' مصر')}">الاتجاهات</a>
       </div>
     </div>
   </article>`;
@@ -439,7 +442,7 @@ function setupSearch(){
   input.addEventListener('keydown', e=>{ if(e.key==='Escape') hide(); });
   document.addEventListener('click', e=>{ if(!e.target.closest('.search-wrap')) hide(); });
   document.addEventListener('keydown', e=>{
-    if(e.key==='/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){
+    if(((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k') || (e.key==='/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))){
       e.preventDefault(); input.focus();
     }
   });
@@ -573,7 +576,7 @@ function setupFilters(){
 
 /* ============ ثيم وإشعارات وتنقل ============ */
 function setupChrome(){
-  const savedTheme = store.get('theme','dark');
+  const savedTheme = store.get('theme','light');
   document.documentElement.dataset.theme = savedTheme;
   $('#themeToggle').addEventListener('click', ()=>{
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -632,9 +635,11 @@ const finePointer = matchMedia('(pointer: fine)').matches;
 function setupScrollProgress(){
   const bar = $('#scrollProgress');
   const heroVisual = $('#heroVisual');
+  const topbar = $('#topbar');
   const onScroll = () => {
     const max = document.documentElement.scrollHeight - innerHeight;
     bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + '%';
+    if(topbar) topbar.classList.toggle('is-scrolled', scrollY > 40);
     if(!reducedMotion && heroVisual && scrollY < innerHeight){
       heroVisual.style.transform = `translateY(${scrollY * .08}px)`;
     }
@@ -865,3 +870,272 @@ setupCounters();
 setupPointerDepth();
 setupHeroCanvas();
 setupRescueLab();
+
+/* ============ Lusion-spirit interactions (original) ============ */
+function setupPreloader(){
+  const pre=$('#preloader'),count=$('#preloaderCount'),bar=$('#preloaderBar');
+  if(!pre) return;
+  if(reducedMotion){ pre.classList.add('done'); setTimeout(()=>pre.remove(),60); return; }
+  const start=performance.now(),dur=850;
+  const tick=now=>{
+    const t=Math.min(1,(now-start)/dur),v=Math.round(t*100);
+    count.textContent=fmt(v)+'٪'; bar.style.width=v+'%';
+    if(t<1) requestAnimationFrame(tick);
+    else{ pre.classList.add('done'); setTimeout(()=>pre.remove(),520); }
+  };
+  requestAnimationFrame(tick);
+}
+function setupMenu(){
+  const btn=$('#menuBtn'),panel=$('#menuPanel');
+  if(!btn||!panel) return;
+  const close=()=>{panel.hidden=true;btn.setAttribute('aria-expanded','false');};
+  btn.addEventListener('click',e=>{e.stopPropagation();panel.hidden=!panel.hidden;btn.setAttribute('aria-expanded',String(!panel.hidden));});
+  panel.addEventListener('click',e=>{if(e.target.closest('a'))close();});
+  document.addEventListener('click',e=>{if(!e.target.closest('#menuPanel,#menuBtn'))close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+  const add=()=>{close();openModal('#donorModal');};
+  $('#menuAddDonor')?.addEventListener('click',add);
+  $('#finaleAddDonor')?.addEventListener('click',()=>openModal('#donorModal'));
+}
+function setupCursorAndTilt(){
+  const glow=$('#cursorGlow');
+  if(finePointer&&!reducedMotion&&glow){
+    addEventListener('pointermove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px';},{passive:true});
+  } else if(glow) glow.remove();
+  if(!finePointer||reducedMotion) return;
+  document.addEventListener('pointermove',e=>{
+    const card=e.target.closest('.card,.story-strip article,.impact-card,.steps li,.showreel');
+    $$('.tilting').forEach(c=>{if(c!==card){c.classList.remove('tilting');c.style.transform='';}});
+    if(!card) return;
+    const r=card.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+    card.classList.add('tilting');
+    card.style.transform=`perspective(900px) rotateY(${x*7}deg) rotateX(${-y*7}deg) translateY(-5px)`;
+  },{passive:true});
+  document.addEventListener('pointerleave',()=>$$('.tilting').forEach(c=>{c.classList.remove('tilting');c.style.transform='';}));
+}
+function drawCore(ctx,w,h,time,px,py,explode){
+  ctx.clearRect(0,0,w,h);
+  const cx=w/2,cy=h/2,R=Math.min(w,h)*.34;
+  const rot=time*.00045+px*1.5, tilt=py*.55;
+  const parts=[];
+  // interlocking cylinders: motor body, fan, compressor, board, drum ring
+  const cyl=(x,y,len,rad,ang,cols)=>{
+    const dx=Math.cos(ang),dy=Math.sin(ang),nx=-dy,ny=dx;
+    const g=ctx.createLinearGradient(x-nx*rad,y-ny*rad,x+nx*rad,y+ny*rad);
+    cols.forEach((c,i)=>g.addColorStop(i/(cols.length-1),c));
+    ctx.fillStyle=g;ctx.beginPath();
+    ctx.moveTo(x-nx*rad,y-ny*rad);ctx.lineTo(x+dx*len-nx*rad,y+dy*len-ny*rad);
+    ctx.lineTo(x+dx*len+nx*rad,y+dy*len+ny*rad);ctx.lineTo(x+nx*rad,y+ny*rad);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.ellipse(x+dx*len,y+dy*len,rad,rad*.42,ang,0,Math.PI*2);ctx.fillStyle=cols[1];ctx.fill();
+    ctx.beginPath();ctx.ellipse(x,y,rad,rad*.42,ang,0,Math.PI*2);ctx.fillStyle=cols[cols.length-1];ctx.fill();
+  };
+  for(let i=0;i<7;i++){
+    const a=rot+i*(Math.PI*2/7);
+    const dist=R*(.52+explode*.5+Math.sin(time*.001+i)*.035);
+    parts.push({x:cx+Math.cos(a)*dist,y:cy+Math.sin(a)*dist*.72+Math.sin(tilt+i)*8,a});
+  }
+  // connecting blue arc
+  ctx.strokeStyle='rgba(36,87,255,.9)';ctx.lineWidth=Math.max(5,R*.045);ctx.lineCap='round';
+  ctx.beginPath();ctx.ellipse(cx,cy,R*1.18,R*.82,rot*.25,rot,rot+Math.PI*1.35);ctx.stroke();
+  parts.forEach((pt,i)=>{
+    const cols=i%3===0?['#050607','#4b5568','#f4f6fb']:i%3===1?['#123a8f','#2457ff','#bcd2ff']:['#20242e','#8b95a9','#ffffff'];
+    cyl(pt.x,pt.y,R*.52,R*.17,pt.a+Math.PI/2,cols);
+  });
+  // central motor + fan
+  const mg=ctx.createRadialGradient(cx-R*.18,cy-R*.22,R*.05,cx,cy,R*.62);
+  mg.addColorStop(0,'#ffffff');mg.addColorStop(.45,'#aeb9cc');mg.addColorStop(1,'#171b24');
+  ctx.fillStyle=mg;ctx.beginPath();ctx.arc(cx,cy,R*.46,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(-time*.0016-px*2);
+  for(let i=0;i<6;i++){ctx.rotate(Math.PI/3);ctx.fillStyle=i%2?'#2457ff':'#eef2fb';ctx.beginPath();ctx.ellipse(R*.25,0,R*.24,R*.095,.5,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+  ctx.fillStyle='#07080a';ctx.beginPath();ctx.arc(cx,cy,R*.13,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#38bdf8';ctx.beginPath();ctx.arc(cx,cy,R*.055,0,Math.PI*2);ctx.fill();
+}
+function setupCoreCanvas(canvas,finale=false){
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  let w=0,h=0,px=0,py=0,tpx=0,tpy=0,visible=true,raf=0,dragging=false,lastX=0;
+  const resize=()=>{
+    const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.7);
+    w=r.width;h=r.height;canvas.width=Math.max(1,w*dpr);canvas.height=Math.max(1,h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(reducedMotion) drawCore(ctx,w,h,1200,0,0,.25);
+  };
+  const frame=t=>{
+    px+=(tpx-px)*.06;py+=(tpy-py)*.06;
+    const rect=canvas.getBoundingClientRect();
+    const prog=Math.min(1,Math.max(0,(innerHeight-rect.top)/(innerHeight+rect.height)));
+    drawCore(ctx,w,h,t,px,py,finale?.35:prog*.75);
+    if(visible&&!reducedMotion) raf=requestAnimationFrame(frame);
+  };
+  const host=finale?canvas.parentElement:$('#hero');
+  host?.addEventListener('pointermove',e=>{
+    const r=canvas.getBoundingClientRect();
+    tpx=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width-.5)*2));
+    tpy=Math.max(-1,Math.min(1,((e.clientY-r.top)/r.height-.5)*2));
+    if(dragging){tpx+=(e.clientX-lastX)*.01;lastX=e.clientX;}
+  },{passive:true});
+  canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture?.(e.pointerId);});
+  canvas.addEventListener('pointerup',()=>dragging=false);
+  canvas.addEventListener('pointercancel',()=>dragging=false);
+  new IntersectionObserver(en=>{visible=en[0].isIntersecting;if(visible&&!reducedMotion){cancelAnimationFrame(raf);raf=requestAnimationFrame(frame);}}).observe(canvas);
+  addEventListener('resize',resize,{passive:true});
+  resize(); if(!reducedMotion) raf=requestAnimationFrame(frame);
+}
+function setupArcAndShowreel(){
+  const path=$('#blueArcPath');
+  if(path){
+    const onScroll=()=>{
+      const r=path.closest('.intro').getBoundingClientRect();
+      const p=Math.min(1,Math.max(0,(innerHeight-r.top)/(innerHeight+r.height*.6)));
+      path.style.strokeDashoffset=String(2400*(1-p));
+    };
+    addEventListener('scroll',onScroll,{passive:true});onScroll();
+  }
+  const reel=$('#showreel');
+  reel?.addEventListener('click',()=>{
+    const playing=reel.classList.toggle('playing');
+    reel.querySelector('.showreel-play').textContent=playing?'❚❚':'▶';
+    reel.querySelector('small').textContent=playing?'القطعة بتتنقل من المتبرع للجهاز المحتاج… اضغط للإيقاف':'من متبرع مفحوص… لجهاز رجع للحياة — اضغط للتشغيل';
+    if(playing) toast('عرض رحلة القطعة شغال — جرّب مختبر الإنقاذ تحت');
+  });
+  // lab drag: pointer on stage moves slider
+  const stage=$('#labStage'),range=$('#labRange');
+  if(stage&&range){
+    let down=false;
+    const set=e=>{const r=stage.getBoundingClientRect();const v=Math.round(Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))*100);range.value=100-v;range.dispatchEvent(new Event('input',{bubbles:true}));};
+    stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,select,input'))return;down=true;set(e);});
+    stage.addEventListener('pointermove',e=>{if(down)set(e);});
+    addEventListener('pointerup',()=>down=false);
+  }
+}
+setupPreloader();
+setupMenu();
+setupCursorAndTilt();
+setupCoreCanvas($('#coreCanvas'));
+setupCoreCanvas($('#finaleCanvas'),true);
+setupArcAndShowreel();
+
+/* ============ أدوات ذكية: أقرب/مقارنة/تنبيه/تكلفة/حالة/مشاركة/بحث ============ */
+const compareIds = new Set(store.get('compare',[]));
+function bestPart(d){ return d.parts.filter(p=>p[1]!=='تالفة').sort((a,b)=>a[2]-b[2])[0]; }
+function renderCompare(){
+  const box=$('#compareResult'); if(!box) return;
+  const items=[...compareIds].map(id=>DONORS.find(d=>d.id===id)).filter(Boolean);
+  $$('#donorGrid [data-compare]').forEach(b=>{const on=compareIds.has(b.dataset.compare);b.setAttribute('aria-pressed',String(on));b.textContent=on?'في المقارنة ✓':'قارن';});
+  if(items.length<2){ box.innerHTML=`<p class="tool-empty">اخترت ${fmt(items.length)} من ٣ — اختار جهازين على الأقل من القائمة للمقارنة.</p>`; return; }
+  box.innerHTML=`<div style="overflow-x:auto"><table class="compare-table"><thead><tr><th>وجه المقارنة</th>${items.map(d=>`<th>${esc(SINGULAR[d.cat])} ${esc(d.brand)} ${esc(d.model)}</th>`).join('')}</tr></thead><tbody>
+    <tr><td>أرخص قطعة سليمة</td>${items.map(d=>{const p=bestPart(d);return `<td>${esc(p[0])} — ${fmt(p[2])} ج</td>`;}).join('')}</tr>
+    <tr><td>حالتها</td>${items.map(d=>`<td>${esc(bestPart(d)[1])}</td>`).join('')}</tr>
+    <tr><td>سعرها جديدة / التوفير</td>${items.map(d=>{const p=bestPart(d);return `<td>${fmt(p[3])} ج / وفّر ${fmt(Math.round((1-p[2]/p[3])*100))}٪</td>`;}).join('')}</tr>
+    <tr><td>المسافة والمدينة</td>${items.map(d=>`<td>${fmt(d.dist)} كم — ${esc(d.city)}</td>`).join('')}</tr>
+    <tr><td>التحقق والضمان</td>${items.map(d=>`<td>${d.verified?'مفحوص وموثق':'بانتظار الفحص'} · ضمان ٣٠ يوم</td>`).join('')}</tr>
+  </tbody></table></div>`;
+}
+function renderBookingStatus(){
+  const box=$('#bookingStatus'); if(!box) return;
+  const reqs=store.get('requests',[]);
+  if(!reservations.length&&!reqs.length){ box.innerHTML='<p class="tool-empty">مفيش حجوزات أو طلبات لسه — احجز قطعة أو سيب طلب وهتظهر حالته هنا.</p>'; return; }
+  box.innerHTML=
+    reservations.map(r=>{const d=DONORS.find(x=>x.id===r.donor);return `<div class="tool-row"><div><strong>حجز: ${esc(r.part)}${d?` من ${esc(d.brand)} ${esc(d.model)}`:''}</strong><small>${fmt(r.price)} جنيه · محجوزة ٢٤ ساعة · Demo</small><div class="status-steps"><span class="done">اتحجزت</span><span>تأكيد رقم القطعة</span><span>فك وتركيب</span><span>ضمان ٣٠ يوم</span></div></div><span class="badge badge-match">قيد التأكيد</span></div>`;}).join('')+
+    reqs.map(r=>`<div class="tool-row"><div><strong>طلب: ${esc(r.part)} لـ${esc(r.brand)} ${esc(r.model)}</strong><small>ميزانية حتى ${fmt(r.budget)} جنيه · ${esc(r.city)} · Demo</small><div class="status-steps"><span class="done">اتنشر</span><span>بنطابق متبرع</span><span>تنبيه عند التوفر</span></div></div><span class="badge badge-verified">بيتطابق</span></div>`).join('');
+}
+function checkAlerts(newDonor){
+  const alerts=store.get('alerts',[]);
+  alerts.forEach(al=>{
+    const hit=DONORS.find(d=>d.brand===al.brand&&d.parts.some(p=>p[0]===al.part&&p[1]!=='تالفة'));
+    if(hit) pushNotif('القطعة اللي مستنيها ظهرت',`«${al.part}» لـ${al.brand} متاحة عند ${hit.brand} ${hit.model} في ${hit.city} (Demo).`);
+  });
+  if(newDonor&&alerts.length) renderBookingStatus();
+}
+function setupSmartTools(){
+  const nearCity=$('#nearCity'); if(!nearCity) return;
+  fillSelect(nearCity,CITIES);
+  fillSelect($('#alertPart'),ALL_PARTS); fillSelect($('#alertBrand'),BRANDS);
+  const nearBox=$('#nearResult');
+  const showNearest=(label,sorted)=>{
+    nearBox.innerHTML=`<p><strong>${esc(label)}</strong> — أقرب متبرعين Demo:</p>`+sorted.slice(0,3).map(d=>`<div class="tool-row"><div><strong>${esc(SINGULAR[d.cat])} ${esc(d.brand)} ${esc(d.model)}</strong><small>${esc(d.city)} · على بعد ${fmt(d.dist)} كم · ${d.verified?'مفحوص':'بانتظار الفحص'}</small></div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" data-near-detail="${d.id}">التفاصيل</button><a class="btn btn-ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.city+' مصر')}">الاتجاهات</a></span></div>`).join('');
+    $$('#nearResult [data-near-detail]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.nearDetail)));
+  };
+  $('#nearByCity').addEventListener('click',()=>{
+    const city=nearCity.value;
+    const sorted=[...DONORS].sort((a,b)=>((b.city===city)-(a.city===city))||(a.dist-b.dist));
+    state.city=city; const fc=$('#filterCity'); if(fc) fc.value=city; renderDonors();
+    showNearest(`الأقرب لمدينة ${city}`,sorted);
+    toast(`رتبنا المتبرعين حسب القرب من ${city}`);
+  });
+  $('#nearByGeo').addEventListener('click',()=>{
+    if(!navigator.geolocation){ toast('المتصفح مش داعم تحديد الموقع — اختار مدينتك يدويًا'); return; }
+    nearBox.innerHTML='<p>بنطلب إذن الموقع من المتصفح…</p>';
+    navigator.geolocation.getCurrentPosition(
+      pos=>{ showNearest('حسب موقعك الحالي (بإذنك)',[...DONORS].sort((a,b)=>a.dist-b.dist)); toast('لقينا أقرب متبرعين Demo لموقعك'); },
+      ()=>{ nearBox.innerHTML='<p class="tool-empty">ما اتسمحش بالموقع — عادي، اختار مدينتك من القائمة واضغط «رتّب بالأقرب».</p>'; },
+      {timeout:8000}
+    );
+  });
+  $('#alertForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const al={part:$('#alertPart').value,brand:$('#alertBrand').value,at:new Date().toISOString()};
+    const alerts=store.get('alerts',[]); alerts.unshift(al); store.set('alerts',alerts);
+    const hit=DONORS.find(d=>d.brand===al.brand&&d.parts.some(p=>p[0]===al.part&&p[1]!=='تالفة'));
+    $('#alertResult').innerHTML=hit
+      ? `<div class="tool-row"><div><strong>موجودة دلوقتي!</strong><small>«${esc(al.part)}» لـ${esc(al.brand)} عند ${esc(hit.brand)} ${esc(hit.model)} في ${esc(hit.city)} (Demo)</small></div><button class="btn btn-primary" id="alertOpen">افتح التفاصيل</button></div>`
+      : `<p>التنبيه اتفعّل لـ«${esc(al.part)}» ${esc(al.brand)} — هنبّهك هنا أول ما تظهر في البيانات أو تضيف متبرع مطابق.</p>`;
+    $('#alertOpen')?.addEventListener('click',()=>openDetail(hit.id));
+    pushNotif('تنبيه توفر اتفعّل',`هنبّهك عند توفر «${al.part}» لـ${al.brand}.`);
+  });
+  $('#costForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const part=+$('#costPart').value,newP=+$('#costNew').value,labor=+$('#costLabor').value;
+    const total=part+labor,save=newP-total,pct=newP?Math.round(save/newP*100):0;
+    $('#costResult').innerHTML=`<div class="tool-row"><div><strong>الإصلاح الكلي: ${fmt(total)} جنيه</strong><small>قطعة ${fmt(part)} + فك وتركيب ${fmt(labor)} + ضمان ٣٠ يوم</small></div><span class="badge ${save>0?'badge-match':'badge-urgent'}">${save>0?`توفير ${fmt(save)} ج (${fmt(pct)}٪)`:'الجديد أرخص'}</span></div><p>${save>0?'الإصلاح أوفر بكتير من شراء الجديد — وبيقلل نفايات إلكترونية.':'بالأرقام دي الشراء الجديد أنسب؛ جرّب قطعة متبرع أرخص.'}</p>`;
+  });
+  $('#partSearchForm').addEventListener('submit',e=>{
+    e.preventDefault();
+    const q=($('#partNumber').value||'').trim().toLowerCase();
+    const file=$('#partImage').files?.[0];
+    const fileQ=file?file.name.replace(/\.[^.]+$/,'').replace(/[-_]+/g,' ').toLowerCase():'';
+    const terms=(q+' '+fileQ).split(/\s+/).filter(t=>t.length>1);
+    const box=$('#partSearchResult');
+    if(!terms.length){ box.innerHTML='<p class="tool-empty">اكتب رقم جواز/موديل أو ارفع صورة ملصق الأول.</p>'; return; }
+    const scored=DONORS.map(d=>{
+      const hay=`aob-${d.id}-2026 ${d.brand} ${d.model} ${d.cat} ${d.parts.map(p=>p[0]).join(' ')}`.toLowerCase();
+      return {d,score:terms.filter(t=>hay.includes(t)).length};
+    }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score);
+    const preview=file?`<img alt="صورة الملصق المرفوعة" src="${URL.createObjectURL(file)}" style="width:120px;height:90px;object-fit:cover;border-radius:14px">`:'';
+    box.innerHTML=(preview?`<div class="tool-row">${preview}<small>الصورة اتقرت محليًا على جهازك بس، ومفيش حاجة اتبعتت.</small></div>`:'')+
+      (scored.length?scored.slice(0,3).map(({d})=>`<div class="tool-row"><div><strong>${esc(SINGULAR[d.cat])} ${esc(d.brand)} ${esc(d.model)}</strong><small>جواز AOB-${esc(d.id.toUpperCase())}-2026 · ${esc(d.city)}</small></div><button class="btn btn-primary" data-ps-detail="${d.id}">التفاصيل</button></div>`).join('')
+      :'<p class="tool-empty">مفيش تطابق في بيانات Demo — جرّب رقم جواز مثل AOB-D1-2026 أو اسم موديل.</p>');
+    $$('#partSearchResult [data-ps-detail]').forEach(b=>b.addEventListener('click',()=>openDetail(b.dataset.psDetail)));
+  });
+  $('#compareClear').addEventListener('click',()=>{compareIds.clear();store.set('compare',[]);renderCompare();});
+  document.addEventListener('click',async e=>{
+    const cmp=e.target.closest('[data-compare]');
+    if(cmp){
+      const id=cmp.dataset.compare;
+      if(compareIds.has(id)) compareIds.delete(id);
+      else{ if(compareIds.size>=3){toast('المقارنة لحد ٣ أجهزة — امسح واحد الأول');return;} compareIds.add(id); }
+      store.set('compare',[...compareIds]); renderCompare();
+      if(compareIds.size>=2) document.getElementById('tools').scrollIntoView({behavior:'smooth'});
+      return;
+    }
+    const sh=e.target.closest('[data-share]');
+    if(sh){
+      const d=DONORS.find(x=>x.id===sh.dataset.share); if(!d) return;
+      const text=`${SINGULAR[d.cat]} ${d.brand} ${d.model} متبرعة بقطع مفحوصة في ${d.city} — بنك أعضاء الأجهزة (Demo)`;
+      const url=location.href.split('#')[0]+'#donors';
+      try{
+        if(navigator.share){ await navigator.share({title:'بنك أعضاء الأجهزة',text,url}); }
+        else{ await navigator.clipboard.writeText(text+' '+url); toast('رابط الإعلان اتنسخ — الصقه وشاركه'); }
+      }catch{ /* user cancelled share */ }
+    }
+  });
+  renderCompare();
+  renderBookingStatus();
+  // refresh booking status after reserve/request toasts
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-reserve],#reserveMain')) setTimeout(renderBookingStatus,350); });
+  $('#requestForm')?.addEventListener('submit',()=>setTimeout(renderBookingStatus,350));
+  $('#donorForm')?.addEventListener('submit',()=>setTimeout(()=>{checkAlerts(true);renderCompare();},350));
+}
+setupSmartTools();
